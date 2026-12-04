@@ -61,8 +61,9 @@ import { EstadoService } from '../core/estado.service';
     .resumen, .columnas { display: grid; gap: 1rem; }
     .columnas { margin-top: 1rem; }
     @media (min-width: 900px) {
+      .resumen, .columnas { gap: 0.375rem; }
+      .columnas { margin-top: 0.375rem; grid-template-columns: 1fr 1fr; }
       .resumen { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-      .columnas { grid-template-columns: 1fr 1fr; }
     }
     dl { margin: 0; display: grid; gap: 0.75rem; }
     dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }

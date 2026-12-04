@@ -1,20 +1,39 @@
 @if (estado.usuario() === undefined) {
   <div class="cargando">Cargando…</div>
 } @else if (estado.usuario()) {
-  <div class="marco">
+  <div class="marco" [class.colapsado]="colapsado()">
+    <!-- Escritorio: columna lateral al estilo Lattis (cabecera + tarjeta de menú) -->
     <aside class="lateral">
-      <div class="marca">Finanzas</div>
-      <nav aria-label="Principal">
+      <div class="cabecera-lateral">
+        @if (!colapsado()) {
+          <span class="marca-letras" role="img" aria-label="Finanzas">
+            @for (letra of marca; track $index) { <span aria-hidden="true">{{ letra }}</span> }
+          </span>
+        }
+        <button type="button" class="boton-icono" (click)="alternarMenu()"
+                [attr.aria-label]="colapsado() ? 'Expandir menú' : 'Colapsar menú'"
+                [attr.aria-expanded]="!colapsado()" [title]="colapsado() ? 'Expandir menú' : 'Colapsar menú'">
+          <app-icono [nombre]="colapsado() ? 'expandir' : 'colapsar'" [tamano]="16" />
+        </button>
+      </div>
+
+      <nav class="menu" aria-label="Principal">
         @for (e of enlaces; track e.ruta) {
-          <a [routerLink]="e.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: e.ruta === '/' }">
-            {{ e.texto }}
+          <a class="item" [routerLink]="e.ruta" routerLinkActive="activo"
+             [routerLinkActiveOptions]="{ exact: e.ruta === '/' }" [attr.title]="colapsado() ? e.texto : null">
+            <app-icono [nombre]="e.icono" />
+            @if (!colapsado()) { <span>{{ e.texto }}</span> }
           </a>
         }
+        <div class="relleno"></div>
+        @if (!colapsado()) {
+          <div class="usuario" [title]="estado.usuario()?.correo ?? ''">{{ estado.usuario()?.correo }}</div>
+        }
+        <button type="button" class="item" (click)="salir()" [attr.title]="colapsado() ? 'Salir' : null">
+          <app-icono nombre="salir" />
+          @if (!colapsado()) { <span>Salir</span> }
+        </button>
       </nav>
-      <div class="usuario">
-        <span>{{ estado.usuario()?.correo }}</span>
-        <button type="button" (click)="salir()">Salir</button>
-      </div>
     </aside>
 
     <main class="contenido">
@@ -35,6 +54,7 @@
       <router-outlet />
     </main>
 
+    <!-- Celular: barra inferior -->
     <nav class="inferior" aria-label="Principal">
       @for (e of enlaces; track e.ruta) {
         <a [routerLink]="e.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: e.ruta === '/' }"

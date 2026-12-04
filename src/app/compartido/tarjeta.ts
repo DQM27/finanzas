@@ -24,11 +24,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       background: var(--superficie);
       border: 1px solid var(--borde);
       border-radius: var(--radio-grande);
-      padding: 1rem 1.1rem;
+      padding: 0.75rem 0.9rem;
     }
     header {
       display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-      margin: -0.1rem 0 0.9rem; padding-bottom: 0.7rem;
+      margin: 0 0 0.7rem; padding-bottom: 0.55rem; min-height: 2.25rem;
       border-bottom: 2px solid var(--borde-fuerte);
     }
     h2 {

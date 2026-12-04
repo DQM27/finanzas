@@ -17,6 +17,7 @@
 
 /* ---------- Celular ---------- */
 .lateral { display: none; }
+.marca-letras, .boton-icono { display: none; }
 
 .contenido {
   padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(5.5rem + env(safe-area-inset-bottom));
@@ -92,51 +93,116 @@
   clip: rect(0 0 0 0);
 }
 
-/* ---------- Escritorio ---------- */
+/* ---------- Escritorio (lenguaje de Lattis) ---------- */
 @media (min-width: 900px) {
+  /* Todo flota sobre el fondo con un margen mínimo y parejo (0.375rem) */
   .marco {
     display: grid;
-    grid-template-columns: 220px 1fr;
-    min-height: 100dvh;
-  }
-  .lateral {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    position: sticky;
-    top: 0;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0.375rem;
     height: 100dvh;
-    padding: 1.5rem 1rem;
-    background: var(--superficie);
-    border-right: 1px solid var(--borde-fuerte);
-    box-sizing: border-box;
+    padding: 0.375rem;
   }
-  .lateral .marca { padding: 0 0.6rem; }
-  .lateral nav { display: flex; flex-direction: column; gap: 0.2rem; }
-  .lateral nav a {
+  .marco.colapsado { grid-template-columns: 3rem minmax(0, 1fr); }
+
+  .lateral { display: flex; flex-direction: column; min-height: 0; }
+
+  .cabecera-lateral {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: 2.25rem;
+    margin-bottom: 0.375rem;
+  }
+  .colapsado .cabecera-lateral { justify-content: center; }
+
+  /* Marca letra por letra repartida a lo ancho, como en Lattis */
+  .marca-letras {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    padding-left: 0.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--texto);
+    user-select: none;
+  }
+
+  .boton-icono {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    background: transparent;
     color: var(--texto-tenue);
-    text-decoration: none;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    padding: 0.65rem 0.6rem;
+    border: 1px solid var(--borde);
     border-radius: var(--radio);
-    border-left: 3px solid transparent;
+    cursor: pointer;
   }
-  .lateral nav a:hover { color: var(--texto); background: var(--superficie-2); }
-  .lateral nav a.activo { color: var(--texto); border-left-color: var(--acento); background: var(--superficie-2); }
-  .usuario {
-    margin-top: auto;
+  .boton-icono:hover { color: var(--texto); background: var(--superficie-2); }
+
+  /* El menú es una tarjeta */
+  .menu {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    padding: 0 0.6rem;
-    font-size: 0.75rem;
-    color: var(--texto-tenue);
-    word-break: break-all;
+    gap: 0.25rem;
+    min-height: 0;
+    padding: 0.375rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-grande);
   }
-  .usuario button { text-align: left; padding: 0; }
-  .contenido { padding: 2rem 2.5rem; width: 100%; box-sizing: border-box; }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0 0.7rem;
+    border: none;
+    border-radius: var(--radio);
+    background: transparent;
+    color: var(--texto-tenue);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: none;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .colapsado .item { justify-content: center; padding: 0; }
+  .item:hover:not(.activo) { background: var(--superficie-2); color: var(--texto); }
+  .item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--acento); }
+  .item.activo {
+    background: var(--acento-suave);
+    color: var(--texto);
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--acento);
+  }
+
+  .relleno { flex: 1; }
+  .usuario {
+    padding: 0 0.7rem 0.25rem;
+    font-size: 0.72rem;
+    color: var(--texto-tenue);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Contenido: ocupa todo el alto, con su propio scroll, sin aire de más */
+  .contenido {
+    padding: 0;
+    max-width: none;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .contenido .mensajes:not(:empty) { margin-bottom: 0.375rem; }
   .superior, .inferior { display: none; }
 }

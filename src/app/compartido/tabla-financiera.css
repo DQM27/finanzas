@@ -66,9 +66,10 @@
 }
 .tf .tabulator-row.tabulator-calcs { border-top: 1px solid var(--borde-fuerte); }
 .tf .tabulator-placeholder .tabulator-placeholder-contents {
-  color: var(--texto-tenue);
-  font-size: 0.9rem;
-  font-weight: 400;
+  color: var(--texto-tenue) !important;
+  font-size: 0.85rem !important;
+  font-weight: 400 !important;
+  padding: 1rem !important;
 }
 .tf .tabulator-footer { display: none; }
 .tf-monto { font-variant-numeric: tabular-nums; }
