@@ -32,7 +32,20 @@ import { ChangeDetectionStrategy, Component, input, ViewEncapsulation } from '@a
       font-size: 1rem; /* 16px: evita el zoom automático de iOS */
     }
     .campo input:focus, .campo select:focus { outline: 2px solid var(--acento); outline-offset: -1px; }
-    .campo input[type='date'] { color-scheme: dark; }
+    /* Safari iOS da al input de fecha un ancho mínimo propio y lo centra:
+       se le quita la apariencia nativa para que respete el ancho del campo. */
+    .campo input[type='date'] {
+      color-scheme: dark;
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 2.9rem;
+      text-align: left;
+    }
+    .campo input[type='date']::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    .campo input[type='date']::-webkit-datetime-edit { padding: 0; }
   `,
 })
 export class Campo {
