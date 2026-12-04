@@ -1,8 +1,20 @@
+import { CATALOGO_INICIAL } from '../domain/catalogo-inicial';
+import {
+  archivarCategoria as archivarCat,
+  type Categoria,
+  categoriaUsable,
+  crearCategoria,
+  crearGrupo,
+  type Grupo,
+  type Naturaleza,
+  type TipoCategoria,
+} from '../domain/categoria';
 import { archivarCuenta as archivar, crearCuenta, type Cuenta, type TipoCuenta } from '../domain/cuenta';
 import { Dinero, type Moneda } from '../domain/dinero';
 import { ErrorDominio } from '../domain/errores';
 import { fechaISO } from '../domain/fecha';
 import { crearMovimiento, type Movimiento } from '../domain/movimiento';
+import { mesDe, resumirPeriodo, type ResumenPeriodo } from '../domain/resumen';
 import { resumirPatrimonio, type ResumenMoneda, type SaldoCuenta } from '../domain/saldo';
 import type { Dependencias, FiltroMovimientos } from './puertos';
 
@@ -26,9 +38,9 @@ export interface EntradaAbrirCuenta {
 }
 
 export type EntradaMovimiento =
-  | { readonly tipo: 'ingreso'; readonly destinoId: string; readonly monto: number;
+  | { readonly tipo: 'ingreso'; readonly destinoId: string; readonly categoriaId: string; readonly monto: number;
       readonly fecha?: string; readonly descripcion?: string }
-  | { readonly tipo: 'gasto'; readonly origenId: string; readonly monto: number;
+  | { readonly tipo: 'gasto'; readonly origenId: string; readonly categoriaId: string; readonly monto: number;
       readonly fecha?: string; readonly descripcion?: string }
   | { readonly tipo: 'transferencia'; readonly origenId: string; readonly destinoId: string;
       readonly monto: number; readonly montoDestino?: number;
@@ -39,6 +51,14 @@ export interface EstadoFinanciero {
   readonly resumen: ResumenMoneda[];
 }
 
+export interface Catalogo {
+  readonly grupos: Grupo[];
+  readonly categorias: Categoria[];
+}
+
+const porOrden = <T extends { orden: number; nombre: string }>(a: T, b: T) =>
+  a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es');
+
 export function crearCasosDeUso(deps: Dependencias) {
   async function cuentaExistente(id: string): Promise<Cuenta> {
     const cuenta = await deps.cuentas.obtener(id);
@@ -46,7 +66,26 @@ export function crearCasosDeUso(deps: Dependencias) {
     return cuenta;
   }
 
+  async function catalogo(): Promise<Catalogo> {
+    const [grupos, categorias] = await Promise.all([deps.catalogo.listarGrupos(), deps.catalogo.listarCategorias()]);
+    return { grupos: grupos.sort(porOrden), categorias: categorias.sort(porOrden) };
+  }
+
+  /**
+   * La categoría tal como la ve el dominio al registrar: si su grupo está
+   * archivado, ella también cuenta como archivada.
+   */
+  async function categoriaParaRegistrar(id: string): Promise<Categoria> {
+    if (!id) throw new ErrorDominio('CATEGORIA_REQUERIDA', 'Elige una categoría');
+    const { grupos, categorias } = await catalogo();
+    const categoria = categorias.find((c) => c.id === id);
+    if (!categoria) throw new ErrorDominio('CATEGORIA_NO_ENCONTRADA', 'La categoría no existe');
+    const grupo = grupos.find((g) => g.id === categoria.grupoId);
+    return { ...categoria, archivada: !categoriaUsable(categoria, grupo) };
+  }
+
   return {
+    // ---------------- Cuentas
     async abrirCuenta(entrada: EntradaAbrirCuenta): Promise<Cuenta> {
       const cuenta = crearCuenta({
         id: deps.ids.nuevo(),
@@ -70,6 +109,52 @@ export function crearCasosDeUso(deps: Dependencias) {
       return deps.cuentas.listar();
     },
 
+    // ---------------- Categorías
+    catalogo,
+
+    /** Si la persona todavía no tiene grupos, crea el catálogo inicial. Devuelve true si lo creó. */
+    async asegurarCatalogoInicial(): Promise<boolean> {
+      if ((await deps.catalogo.listarGrupos()).length > 0) return false;
+      for (const [i, g] of CATALOGO_INICIAL.entries()) {
+        const grupo = crearGrupo({ id: deps.ids.nuevo(), nombre: g.nombre, tipo: g.tipo, orden: i });
+        await deps.catalogo.guardarGrupo(grupo);
+        for (const [j, c] of g.categorias.entries()) {
+          await deps.catalogo.guardarCategoria(
+            crearCategoria({ id: deps.ids.nuevo(), grupo, nombre: c.nombre, naturaleza: c.naturaleza, orden: j }),
+          );
+        }
+      }
+      return true;
+    },
+
+    async crearGrupo(entrada: { nombre: string; tipo: TipoCategoria }): Promise<Grupo> {
+      const { grupos } = await catalogo();
+      const orden = Math.max(-1, ...grupos.map((g) => g.orden)) + 1;
+      const grupo = crearGrupo({ id: deps.ids.nuevo(), nombre: entrada.nombre, tipo: entrada.tipo, orden });
+      await deps.catalogo.guardarGrupo(grupo);
+      return grupo;
+    },
+
+    async crearCategoria(entrada: { grupoId: string; nombre: string; naturaleza?: Naturaleza | null }): Promise<Categoria> {
+      const { grupos, categorias } = await catalogo();
+      const grupo = grupos.find((g) => g.id === entrada.grupoId);
+      if (!grupo) throw new ErrorDominio('CATEGORIA_NO_ENCONTRADA', 'El grupo no existe');
+      const orden = Math.max(-1, ...categorias.filter((c) => c.grupoId === grupo.id).map((c) => c.orden)) + 1;
+      const categoria = crearCategoria({
+        id: deps.ids.nuevo(), grupo, nombre: entrada.nombre, naturaleza: entrada.naturaleza ?? null, orden,
+      });
+      await deps.catalogo.guardarCategoria(categoria);
+      return categoria;
+    },
+
+    async archivarCategoria(id: string): Promise<void> {
+      const { categorias } = await catalogo();
+      const categoria = categorias.find((c) => c.id === id);
+      if (!categoria) throw new ErrorDominio('CATEGORIA_NO_ENCONTRADA', 'La categoría no existe');
+      if (!categoria.archivada) await deps.catalogo.guardarCategoria(archivarCat(categoria));
+    },
+
+    // ---------------- Movimientos
     async registrarMovimiento(entrada: EntradaMovimiento): Promise<Movimiento> {
       const comun = {
         id: deps.ids.nuevo(),
@@ -80,17 +165,23 @@ export function crearCasosDeUso(deps: Dependencias) {
       let movimiento: Movimiento;
       switch (entrada.tipo) {
         case 'ingreso': {
-          const destino = await cuentaExistente(entrada.destinoId);
+          const [destino, categoria] = await Promise.all([
+            cuentaExistente(entrada.destinoId),
+            categoriaParaRegistrar(entrada.categoriaId),
+          ]);
           movimiento = crearMovimiento({
-            ...comun, tipo: 'ingreso', destino,
+            ...comun, tipo: 'ingreso', destino, categoria,
             monto: Dinero.deUnidades(entrada.monto, destino.moneda),
           });
           break;
         }
         case 'gasto': {
-          const origen = await cuentaExistente(entrada.origenId);
+          const [origen, categoria] = await Promise.all([
+            cuentaExistente(entrada.origenId),
+            categoriaParaRegistrar(entrada.categoriaId),
+          ]);
           movimiento = crearMovimiento({
-            ...comun, tipo: 'gasto', origen,
+            ...comun, tipo: 'gasto', origen, categoria,
             monto: Dinero.deUnidades(entrada.monto, origen.moneda),
           });
           break;
@@ -123,9 +214,20 @@ export function crearCasosDeUso(deps: Dependencias) {
       return deps.movimientos.listar(filtro);
     },
 
+    // ---------------- Lecturas
     async estadoFinanciero(): Promise<EstadoFinanciero> {
       const saldos = await deps.consultaSaldos.saldos();
       return { saldos, resumen: resumirPatrimonio(saldos) };
+    },
+
+    /** Ingresos, gastos por grupo y necesidad/gusto del mes de la fecha indicada (por defecto, hoy). */
+    async resumenDelMes(fecha?: string): Promise<ResumenPeriodo[]> {
+      const { desde, hasta } = mesDe(fecha ? fechaISO(fecha) : deps.reloj.hoy());
+      const [movimientos, { grupos, categorias }] = await Promise.all([
+        deps.movimientos.listar({ desde, hasta }),
+        catalogo(),
+      ]);
+      return resumirPeriodo(movimientos, categorias, grupos, desde, hasta);
     },
   };
 }

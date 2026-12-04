@@ -1,0 +1,81 @@
+<app-tarjeta titulo="Categorías">
+  <div tarjetaAcciones class="acciones">
+    <button appBoton variante="secundario" (click)="abrir('grupo')">+ Grupo</button>
+    <button appBoton [variante]="formulario() === 'categoria' ? 'secundario' : 'primario'" (click)="abrir('categoria')">
+      + Categoría
+    </button>
+  </div>
+
+  <div class="barra">
+    <div class="segmentos" role="radiogroup" aria-label="Tipo">
+      <button type="button" role="radio" [attr.aria-checked]="tipo() === 'gasto'"
+              [class.activo]="tipo() === 'gasto'" (click)="elegirTipo('gasto')">Gastos</button>
+      <button type="button" role="radio" [attr.aria-checked]="tipo() === 'ingreso'"
+              [class.activo]="tipo() === 'ingreso'" (click)="elegirTipo('ingreso')">Ingresos</button>
+    </div>
+    <label class="interruptor">
+      <input type="checkbox" [checked]="verArchivadas()" (change)="verArchivadas.set(!verArchivadas())" />
+      Ver archivadas
+    </label>
+  </div>
+
+  @if (formulario() === 'categoria') {
+    <form class="formulario" [formGroup]="formCategoria" (ngSubmit)="crearCategoria()">
+      <app-campo etiqueta="Grupo" para="cat-grupo">
+        <select id="cat-grupo" formControlName="grupoId">
+          @for (g of gruposDelTipo(); track g.id) { <option [value]="g.id">{{ g.nombre }}</option> }
+        </select>
+      </app-campo>
+      <app-campo etiqueta="Nombre" para="cat-nombre">
+        <input id="cat-nombre" formControlName="nombre" maxlength="40" placeholder="Ej. Veterinario" />
+      </app-campo>
+      @if (tipo() === 'gasto') {
+        <div class="segmentos" role="radiogroup" aria-label="Naturaleza">
+          <button type="button" role="radio" [attr.aria-checked]="naturaleza() === 'necesidad'"
+                  [class.activo]="naturaleza() === 'necesidad'" (click)="elegirNaturaleza('necesidad')">Necesidad</button>
+          <button type="button" role="radio" [attr.aria-checked]="naturaleza() === 'gusto'"
+                  [class.activo]="naturaleza() === 'gusto'" (click)="elegirNaturaleza('gusto')">Gusto</button>
+        </div>
+      }
+      <button appBoton type="submit" [ancho]="true" [disabled]="!categoriaValida()">Crear categoría</button>
+    </form>
+  }
+
+  @if (formulario() === 'grupo') {
+    <form class="formulario" [formGroup]="formGrupo" (ngSubmit)="crearGrupo()">
+      <app-campo etiqueta="Nombre del grupo" para="grp-nombre"
+                 [ayuda]="'Será un grupo de ' + (tipo() === 'gasto' ? 'gastos' : 'ingresos') + '.'">
+        <input id="grp-nombre" formControlName="nombre" maxlength="40" placeholder="Ej. Mascotas" />
+      </app-campo>
+      <button appBoton type="submit" [ancho]="true" [disabled]="!grupoValido()">Crear grupo</button>
+    </form>
+  }
+
+  <div class="grupos">
+    @for (s of secciones(); track s.grupo.id) {
+      <section class="grupo">
+        <h3>{{ s.grupo.nombre }} <span>{{ s.categorias.length }}</span></h3>
+        <ul>
+          @for (c of s.categorias; track c.id) {
+            <li [class.archivada]="c.archivada">
+              <div class="nombre">
+                <span>{{ c.nombre }}</span>
+                <small>{{ c.usos }} {{ c.usos === 1 ? 'movimiento' : 'movimientos' }}{{ c.archivada ? ' · archivada' : '' }}</small>
+              </div>
+              @if (c.naturaleza) {
+                <span class="chip" [class.gusto]="c.naturaleza === 'gusto'">{{ c.naturaleza === 'gusto' ? 'Gusto' : 'Necesidad' }}</span>
+              }
+              @if (!c.archivada) {
+                <button appBoton variante="fantasma" (click)="archivar(c.id, c.nombre)">Archivar</button>
+              }
+            </li>
+          } @empty {
+            <li class="tenue">Sin categorías</li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="tenue">No hay grupos de {{ tipo() === 'gasto' ? 'gastos' : 'ingresos' }}.</p>
+    }
+  </div>
+</app-tarjeta>

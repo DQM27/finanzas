@@ -22,6 +22,11 @@
           [cuentas]="cuentasDestino()" [excluir]="tipo() === 'transferencia' ? form.controls.origenId.value : ''" />
       }
 
+      @if (tipo() !== 'transferencia') {
+        <app-selector-categoria id="m-categoria" formControlName="categoriaId" [tipo]="tipo() === 'ingreso' ? 'ingreso' : 'gasto'"
+          [grupos]="estado.grupos()" [categorias]="estado.categorias()" />
+      }
+
       <app-campo-monto id="m-monto" formControlName="monto" [moneda]="moneda()"
         [etiqueta]="cambioDeMoneda() ? 'Monto enviado' : 'Monto'" />
 

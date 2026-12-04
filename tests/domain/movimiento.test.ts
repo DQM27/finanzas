@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { archivarCategoria, crearCategoria, crearGrupo } from '../../src/domain/categoria';
 import { archivarCuenta, crearCuenta } from '../../src/domain/cuenta';
 import { Dinero } from '../../src/domain/dinero';
 import { fechaISO } from '../../src/domain/fecha';
@@ -16,24 +17,30 @@ const tasaCero = crearCuenta({ id: 'tc', nombre: 'Tasa Cero', tipo: 'deuda', mon
 const moto = crearCuenta({ id: 'moto', nombre: 'Moto', tipo: 'deuda', moneda: 'USD',
   acreedor: 'Agencia', saldoApertura: usd(5800), fechaApertura: apertura });
 
+const hogar = crearGrupo({ id: 'g1', nombre: 'Hogar', tipo: 'gasto' });
+const ingresos = crearGrupo({ id: 'g2', nombre: 'Ingresos', tipo: 'ingreso' });
+const luz = crearCategoria({ id: 'luz', grupo: hogar, nombre: 'Luz', naturaleza: 'necesidad' });
+const salario = crearCategoria({ id: 'sal', grupo: ingresos, nombre: 'Salario' });
+
+type DatosGasto = Extract<Parameters<typeof crearMovimiento>[0], { tipo: 'gasto' }>;
+const gasto = (extra: Partial<DatosGasto> = {}) =>
+  crearMovimiento({ tipo: 'gasto', id: 'm', fecha: dia, origen: bac, monto: crc(1), categoria: luz, ...extra });
+
 describe('crearMovimiento', () => {
   it('ingreso solo a una cuenta de activo', () => {
-    expect(crearMovimiento({ tipo: 'ingreso', id: 'm', fecha: dia, destino: bac, monto: crc(1) }).tipo)
+    expect(crearMovimiento({ tipo: 'ingreso', id: 'm', fecha: dia, destino: bac, monto: crc(1), categoria: salario }).tipo)
       .toBe('ingreso');
-    expect(() => crearMovimiento({ tipo: 'ingreso', id: 'm', fecha: dia, destino: tasaCero, monto: crc(1) }))
+    expect(() => crearMovimiento({ tipo: 'ingreso', id: 'm', fecha: dia, destino: tasaCero, monto: crc(1), categoria: salario }))
       .toThrowError(/activo/);
   });
 
   it('gasto desde una deuda es una compra financiada (permitido)', () => {
-    const m = crearMovimiento({ tipo: 'gasto', id: 'm', fecha: dia, origen: tasaCero, monto: crc(5000) });
-    expect(m.tipo).toBe('gasto');
+    expect(gasto({ origen: tasaCero, monto: crc(5000) }).tipo).toBe('gasto');
   });
 
   it('monto siempre positivo y en la moneda de la cuenta', () => {
-    expect(() => crearMovimiento({ tipo: 'gasto', id: 'm', fecha: dia, origen: bac, monto: crc(0) }))
-      .toThrowError(/mayor que cero/);
-    expect(() => crearMovimiento({ tipo: 'gasto', id: 'm', fecha: dia, origen: bac, monto: usd(1) }))
-      .toThrowError(/en CRC/);
+    expect(() => gasto({ monto: crc(0) })).toThrowError(/mayor que cero/);
+    expect(() => gasto({ monto: usd(1) })).toThrowError(/en CRC/);
   });
 
   it('transferencia entre cuentas distintas', () => {
@@ -58,14 +65,28 @@ describe('crearMovimiento', () => {
   });
 
   it('no acepta fechas anteriores a la apertura ni cuentas archivadas', () => {
-    expect(() => crearMovimiento({ tipo: 'gasto', id: 'm', fecha: fechaISO('2026-11-30'),
-      origen: bac, monto: crc(1) })).toThrowError(/se abrió/);
-    expect(() => crearMovimiento({ tipo: 'gasto', id: 'm', fecha: dia,
-      origen: archivarCuenta(bac), monto: crc(1) })).toThrowError(/archivada/);
+    expect(() => gasto({ fecha: fechaISO('2026-11-30') })).toThrowError(/se abrió/);
+    expect(() => gasto({ origen: archivarCuenta(bac) })).toThrowError(/archivada/);
   });
 
   it('limita la descripción a 200 caracteres', () => {
-    expect(() => crearMovimiento({ tipo: 'gasto', id: 'm', fecha: dia, origen: bac,
-      monto: crc(1), descripcion: 'x'.repeat(201) })).toThrowError(/200/);
+    expect(() => gasto({ descripcion: 'x'.repeat(201) })).toThrowError(/200/);
+  });
+});
+
+describe('crearMovimiento · categorías', () => {
+  it('guarda la categoría en ingresos y gastos', () => {
+    const m = gasto();
+    expect(m.tipo === 'gasto' && m.categoriaId).toBe('luz');
+  });
+
+  it('la categoría debe ser del mismo tipo que el movimiento', () => {
+    expect(() => gasto({ categoria: salario })).toThrowError(/de ingreso, no de gasto/);
+    expect(() => crearMovimiento({ tipo: 'ingreso', id: 'm', fecha: dia, destino: bac, monto: crc(1), categoria: luz }))
+      .toThrowError(/de gasto, no de ingreso/);
+  });
+
+  it('no acepta una categoría archivada', () => {
+    expect(() => gasto({ categoria: archivarCategoria(luz) })).toThrowError(/archivada/);
   });
 });

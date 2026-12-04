@@ -1,9 +1,10 @@
+import type { Categoria, Grupo } from '../../domain/categoria';
 import type { Cuenta } from '../../domain/cuenta';
 import { Dinero, type Moneda } from '../../domain/dinero';
 import { ErrorInfraestructura } from '../../domain/errores';
 import { fechaISO } from '../../domain/fecha';
 import type { Movimiento } from '../../domain/movimiento';
-import type { Database, FilaCuenta, FilaMovimiento, FilaSaldo } from './tipos-db';
+import type { Database, FilaCategoria, FilaCuenta, FilaGrupo, FilaMovimiento, FilaSaldo } from './tipos-db';
 
 /**
  * Traducción entre filas de la base y entidades del dominio.
@@ -62,9 +63,9 @@ export function movimientoAFila(m: Movimiento): Database['public']['Tables']['mo
   const base = { id: m.id, fecha: m.fecha, tipo: m.tipo, monto: m.monto.centimos, descripcion: m.descripcion };
   switch (m.tipo) {
     case 'ingreso':
-      return { ...base, cuenta_destino_id: m.destinoId };
+      return { ...base, cuenta_destino_id: m.destinoId, categoria_id: m.categoriaId };
     case 'gasto':
-      return { ...base, cuenta_origen_id: m.origenId };
+      return { ...base, cuenta_origen_id: m.origenId, categoria_id: m.categoriaId };
     case 'transferencia':
       return {
         ...base,
@@ -90,11 +91,13 @@ export function filaAMovimiento(f: FilaMovimiento, monedaDe: (cuentaId: string) 
   switch (f.tipo) {
     case 'ingreso': {
       const destinoId = requerido(f.cuenta_destino_id, 'cuenta destino');
-      return { ...base, tipo: 'ingreso', destinoId, monto: Dinero.deCentimos(f.monto, monedaDe(destinoId)) };
+      return { ...base, tipo: 'ingreso', destinoId, monto: Dinero.deCentimos(f.monto, monedaDe(destinoId)),
+        categoriaId: requerido(f.categoria_id, 'categoría') };
     }
     case 'gasto': {
       const origenId = requerido(f.cuenta_origen_id, 'cuenta origen');
-      return { ...base, tipo: 'gasto', origenId, monto: Dinero.deCentimos(f.monto, monedaDe(origenId)) };
+      return { ...base, tipo: 'gasto', origenId, monto: Dinero.deCentimos(f.monto, monedaDe(origenId)),
+        categoriaId: requerido(f.categoria_id, 'categoría') };
     }
     case 'transferencia': {
       const origenId = requerido(f.cuenta_origen_id, 'cuenta origen');
@@ -104,4 +107,28 @@ export function filaAMovimiento(f: FilaMovimiento, monedaDe: (cuentaId: string) 
       return { ...base, tipo: 'transferencia', origenId, destinoId, monto, montoDestino };
     }
   }
+}
+
+// ---------------- Catálogo
+
+export function filaAGrupo(f: FilaGrupo): Grupo {
+  return { id: f.id, nombre: f.nombre, tipo: f.tipo, orden: f.orden, archivado: f.archivado };
+}
+
+export function grupoAFila(g: Grupo): Database['public']['Tables']['grupos_categoria']['Insert'] {
+  return { id: g.id, nombre: g.nombre, tipo: g.tipo, orden: g.orden, archivado: g.archivado };
+}
+
+/** La fila no trae el tipo: se hereda del grupo. */
+export function filaACategoria(f: FilaCategoria, tipoDeGrupo: (grupoId: string) => Grupo['tipo']): Categoria {
+  return {
+    id: f.id, grupoId: f.grupo_id, tipo: tipoDeGrupo(f.grupo_id), nombre: f.nombre,
+    naturaleza: f.naturaleza, orden: f.orden, archivada: f.archivada,
+  };
+}
+
+export function categoriaAFila(c: Categoria): Database['public']['Tables']['categorias']['Insert'] {
+  return {
+    id: c.id, grupo_id: c.grupoId, nombre: c.nombre, naturaleza: c.naturaleza, orden: c.orden, archivada: c.archivada,
+  };
 }

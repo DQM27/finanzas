@@ -16,6 +16,8 @@ export interface FilaMovimiento extends Record<string, unknown> {
   tipoTexto: string;
   descripcion: string;
   cuentas: string;
+  /** "Hogar · Luz" en ingresos y gastos; vacío en transferencias. */
+  categoria: string;
   /** Céntimos con signo desde el punto de vista del dinero propio. */
   monto: number;
   moneda: Moneda;
@@ -24,9 +26,16 @@ export interface FilaMovimiento extends Record<string, unknown> {
   monedaDestino: Moneda | null;
 }
 
-export function aFila(m: Movimiento, cuenta: (id: string) => Cuenta | undefined): FilaMovimiento {
+export function aFila(
+  m: Movimiento,
+  cuenta: (id: string) => Cuenta | undefined,
+  categoria: (id: string) => string = () => '',
+): FilaMovimiento {
   const nombre = (id: string) => cuenta(id)?.nombre ?? '¿cuenta?';
-  const base = { id: m.id, fecha: m.fecha, tipo: m.tipo, tipoTexto: TIPO_TEXTO[m.tipo], descripcion: m.descripcion };
+  const base = {
+    id: m.id, fecha: m.fecha, tipo: m.tipo, tipoTexto: TIPO_TEXTO[m.tipo], descripcion: m.descripcion,
+    categoria: m.tipo === 'transferencia' ? '' : categoria(m.categoriaId),
+  };
 
   switch (m.tipo) {
     case 'ingreso':

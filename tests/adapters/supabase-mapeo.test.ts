@@ -18,6 +18,7 @@ function ida_y_vuelta(m: Movimiento): Movimiento {
     cuenta_origen_id: fila.cuenta_origen_id ?? null,
     cuenta_destino_id: fila.cuenta_destino_id ?? null,
     monto_destino: fila.monto_destino ?? null,
+    categoria_id: fila.categoria_id ?? null,
     usuario_id: 'u', creado_en: '', actualizado_en: '',
   };
   return filaAMovimiento(completa, monedaDe);
@@ -50,6 +51,17 @@ describe('mapeo Supabase', () => {
       archivada: null, saldo_apertura: null, entradas: null, salidas: null, saldo: null,
       fecha_apertura: null,
     })).toThrowError(ErrorInfraestructura);
+  });
+});
+
+describe('mapeo Supabase · categoría', () => {
+  it('un gasto conserva su categoría de ida y vuelta', () => {
+    const original: Movimiento = {
+      id: 'm3', fecha: fechaISO('2026-12-03'), descripcion: 'Luz', tipo: 'gasto',
+      origenId: 'bac', monto: Dinero.deUnidades(18300, 'CRC'), categoriaId: 'cat-luz',
+    };
+    expect(movimientoAFila(original).categoria_id).toBe('cat-luz');
+    expect(ida_y_vuelta(original)).toEqual(original);
   });
 });
 

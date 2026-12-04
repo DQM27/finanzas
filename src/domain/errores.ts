@@ -20,7 +20,13 @@ export type CodigoError =
   | 'FALTA_MONTO_DESTINO'
   | 'MONTO_DESTINO_INCOHERENTE'
   | 'ANTES_DE_APERTURA'
-  | 'NOMBRE_DUPLICADO';
+  | 'NOMBRE_DUPLICADO'
+  | 'CATEGORIA_REQUERIDA'
+  | 'CATEGORIA_NO_ENCONTRADA'
+  | 'CATEGORIA_INCOHERENTE'
+  | 'CATEGORIA_ARCHIVADA'
+  | 'NATURALEZA_REQUERIDA'
+  | 'GRUPO_CON_CATEGORIAS';
 
 export class ErrorDominio extends Error {
   override readonly name = 'ErrorDominio';

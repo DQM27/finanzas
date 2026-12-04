@@ -1,8 +1,10 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import type { Usuario } from '../../application/autenticacion';
+import type { Categoria, Grupo } from '../../domain/categoria';
 import type { Cuenta } from '../../domain/cuenta';
 import { ErrorDominio } from '../../domain/errores';
 import type { Movimiento } from '../../domain/movimiento';
+import type { ResumenPeriodo } from '../../domain/resumen';
 import type { ResumenMoneda, SaldoCuenta } from '../../domain/saldo';
 import { AUTENTICACION, CASOS_DE_USO } from './tokens';
 
@@ -20,18 +22,23 @@ export class EstadoService {
   readonly saldos = signal<SaldoCuenta[]>([]);
   readonly resumen = signal<ResumenMoneda[]>([]);
   readonly movimientos = signal<Movimiento[]>([]);
+  readonly grupos = signal<Grupo[]>([]);
+  readonly categorias = signal<Categoria[]>([]);
+  readonly resumenMes = signal<ResumenPeriodo[]>([]);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
 
   readonly cuentas = computed(() => this.saldos().map((s) => s.cuenta));
   readonly cuentasActivas = computed(() => this.cuentas().filter((c) => !c.archivada));
+  readonly grupoPorId = computed(() => new Map(this.grupos().map((g) => [g.id, g])));
+  readonly categoriaPorId = computed(() => new Map(this.categorias().map((c) => [c.id, c])));
 
   constructor() {
     const dejarDeEscuchar = this.auth.alCambiar((usuario) => {
       const cambio = usuario?.id !== this.usuario()?.id;
       this.usuario.set(usuario);
-      if (usuario && cambio) void this.refrescar();
+      if (usuario && cambio) void this.prepararYRefrescar();
       if (!usuario) this.limpiar();
     });
     inject(DestroyRef).onDestroy(dejarDeEscuchar);
@@ -45,23 +52,38 @@ export class EstadoService {
     try {
       const usuario = await this.auth.usuarioActual();
       this.usuario.set(usuario);
-      if (usuario) await this.refrescar();
+      if (usuario) await this.prepararYRefrescar();
     } catch (e) {
       this.usuario.set(null);
       this.error.set(mensajeDe(e));
     }
   }
 
+  /** La primera vez que entra una persona se le crea el catálogo inicial de categorías. */
+  private async prepararYRefrescar(): Promise<void> {
+    try {
+      await this.app.asegurarCatalogoInicial();
+    } catch (e) {
+      this.error.set(mensajeDe(e));
+    }
+    await this.refrescar();
+  }
+
   async refrescar(): Promise<void> {
     this.cargando.set(true);
     try {
-      const [estado, movimientos] = await Promise.all([
+      const [estado, movimientos, catalogo, resumenMes] = await Promise.all([
         this.app.estadoFinanciero(),
         this.app.listarMovimientos(),
+        this.app.catalogo(),
+        this.app.resumenDelMes(),
       ]);
       this.saldos.set(estado.saldos);
       this.resumen.set(estado.resumen);
       this.movimientos.set(movimientos);
+      this.grupos.set(catalogo.grupos);
+      this.categorias.set(catalogo.categorias);
+      this.resumenMes.set(resumenMes);
       this.error.set(null);
     } catch (e) {
       this.error.set(mensajeDe(e));
@@ -95,6 +117,9 @@ export class EstadoService {
     this.saldos.set([]);
     this.resumen.set([]);
     this.movimientos.set([]);
+    this.grupos.set([]);
+    this.categorias.set([]);
+    this.resumenMes.set([]);
   }
 }
 

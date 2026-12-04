@@ -20,6 +20,8 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/registrar').then((m) => m.Registrar) },
       { path: 'cuentas', title: 'Cuentas · Finanzas',
         loadComponent: () => import('./paginas/cuentas').then((m) => m.Cuentas) },
+      { path: 'categorias', title: 'Categorías · Finanzas',
+        loadComponent: () => import('./paginas/categorias').then((m) => m.Categorias) },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -22,7 +22,7 @@
           <li>
             <div class="detalle">
               <strong>{{ f.descripcion || f.tipoTexto }}</strong>
-              <small>{{ f.tipoTexto }} · {{ f.cuentas }}</small>
+              <small>{{ f.categoria || f.tipoTexto }} · {{ f.cuentas }}</small>
             </div>
             <div class="derecha">
               <span class="monto" [class.deuda]="f.monto < 0" [class.positivo]="f.tipo === 'ingreso'">{{ montoTexto(f) }}</span>

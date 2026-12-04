@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
+  CatalogoRepositorio,
   ConsultaSaldos,
   CuentaRepositorio,
   Dependencias,
@@ -9,7 +10,10 @@ import type { Moneda } from '../../domain/dinero';
 import { ErrorInfraestructura } from '../../domain/errores';
 import { hoyEnCostaRica } from '../../domain/fecha';
 import { traducirError } from './errores';
-import { cuentaAFila, filaACuenta, filaAMovimiento, filaASaldo, movimientoAFila } from './mapeo';
+import {
+  categoriaAFila, cuentaAFila, filaACategoria, filaACuenta, filaAGrupo, filaAMovimiento, filaASaldo, grupoAFila,
+  movimientoAFila,
+} from './mapeo';
 import type { Database } from './tipos-db';
 
 export type ClienteSupabase = SupabaseClient<Database>;
@@ -93,6 +97,44 @@ export function movimientosSupabase(db: ClienteSupabase): MovimientoRepositorio 
   };
 }
 
+export function catalogoSupabase(db: ClienteSupabase): CatalogoRepositorio {
+  async function listarGrupos() {
+    const { data, error } = await db.from('grupos_categoria').select('*').order('orden');
+    if (error) throw traducirError(error, 'listar los grupos');
+    return data.map(filaAGrupo);
+  }
+
+  return {
+    listarGrupos,
+
+    async listarCategorias() {
+      const [grupos, { data, error }] = await Promise.all([
+        listarGrupos(),
+        db.from('categorias').select('*').order('orden'),
+      ]);
+      if (error) throw traducirError(error, 'listar las categorías');
+      const tipo = new Map(grupos.map((g) => [g.id, g.tipo]));
+      return data.map((f) =>
+        filaACategoria(f, (grupoId) => {
+          const t = tipo.get(grupoId);
+          if (!t) throw new ErrorInfraestructura(`Grupo ${grupoId} no encontrado`);
+          return t;
+        }),
+      );
+    },
+
+    async guardarGrupo(grupo) {
+      const { error } = await db.from('grupos_categoria').upsert(grupoAFila(grupo), { onConflict: 'id' });
+      if (error) throw traducirError(error, 'guardar el grupo');
+    },
+
+    async guardarCategoria(categoria) {
+      const { error } = await db.from('categorias').upsert(categoriaAFila(categoria), { onConflict: 'id' });
+      if (error) throw traducirError(error, 'guardar la categoría');
+    },
+  };
+}
+
 export function saldosSupabase(db: ClienteSupabase): ConsultaSaldos {
   return {
     async saldos() {
@@ -108,6 +150,7 @@ export function dependenciasSupabase(db: ClienteSupabase): Dependencias {
   return {
     cuentas: cuentasSupabase(db),
     movimientos: movimientosSupabase(db),
+    catalogo: catalogoSupabase(db),
     consultaSaldos: saldosSupabase(db),
     reloj: { hoy: () => hoyEnCostaRica() },
     ids: { nuevo: () => crypto.randomUUID() },

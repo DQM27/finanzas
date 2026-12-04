@@ -6,8 +6,8 @@ Se construye **módulo por módulo**; cada uno se diseña, se revisa, se prueba 
 
 | # | Módulo | Estado |
 |---|---|---|
-| 1 | Cuentas + movimientos | ✅ DB, dominio, adaptadores, pantallas, tests · ⏳ despliegue |
-| 2 | Categorías | — |
+| 1 | Cuentas + movimientos | ✅ |
+| 2 | Categorías (grupo → categoría, necesidad/gusto, resumen del mes) | ✅ |
 | 3 | Quincenas + ingresos | — |
 | 4 | Presupuesto por sobres | — |
 | 5 | Deudas (amortización, orden de abono) | — |
@@ -34,6 +34,13 @@ Se construye **módulo por módulo**; cada uno se diseña, se revisa, se prueba 
 | Ingreso | — | activo |
 | Gasto | activo o deuda (compra financiada) | — |
 | Transferencia | cualquiera | cualquiera distinta (si cambia la moneda, se indica el monto recibido) |
+
+### Categorías
+
+- Dos niveles: **grupo → categoría**. El tipo (gasto o ingreso) vive en el grupo; la categoría lo hereda.
+- **Obligatoria** en ingresos y gastos; **prohibida** en transferencias (mover plata entre cuentas propias no es consumo).
+- Toda categoría de gasto es **necesidad** o **gusto** (base de 50/30/20).
+- Se **archivan**, no se borran. El catálogo inicial (`domain/catalogo-inicial.ts`) se crea la primera vez que entra la persona.
 
 ## Arquitectura (hexagonal)
 

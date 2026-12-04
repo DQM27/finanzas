@@ -48,8 +48,10 @@ export type Database = {
           monto_destino: number | null;
           tipo: Database['public']['Enums']['tipo_movimiento'];
           usuario_id: string;
+          categoria_id: string | null;
         };
         Insert: {
+          categoria_id?: string | null;
           cuenta_destino_id?: string | null;
           cuenta_origen_id?: string | null;
           descripcion?: string;
@@ -61,6 +63,52 @@ export type Database = {
           usuario_id?: string;
         };
         Update: Partial<Database['public']['Tables']['movimientos']['Insert']>;
+        Relationships: [];
+      };
+      grupos_categoria: {
+        Row: {
+          id: string;
+          usuario_id: string;
+          nombre: string;
+          tipo: Database['public']['Enums']['tipo_categoria'];
+          orden: number;
+          archivado: boolean;
+          creado_en: string;
+          actualizado_en: string;
+        };
+        Insert: {
+          id?: string;
+          usuario_id?: string;
+          nombre: string;
+          tipo: Database['public']['Enums']['tipo_categoria'];
+          orden?: number;
+          archivado?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['grupos_categoria']['Insert']>;
+        Relationships: [];
+      };
+      categorias: {
+        Row: {
+          id: string;
+          usuario_id: string;
+          grupo_id: string;
+          nombre: string;
+          naturaleza: Database['public']['Enums']['naturaleza_gasto'] | null;
+          orden: number;
+          archivada: boolean;
+          creado_en: string;
+          actualizado_en: string;
+        };
+        Insert: {
+          id?: string;
+          usuario_id?: string;
+          grupo_id: string;
+          nombre: string;
+          naturaleza?: Database['public']['Enums']['naturaleza_gasto'] | null;
+          orden?: number;
+          archivada?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['categorias']['Insert']>;
         Relationships: [];
       };
     };
@@ -88,6 +136,8 @@ export type Database = {
       moneda: 'CRC' | 'USD';
       tipo_cuenta: 'activo' | 'deuda';
       tipo_movimiento: 'ingreso' | 'gasto' | 'transferencia';
+      tipo_categoria: 'gasto' | 'ingreso';
+      naturaleza_gasto: 'necesidad' | 'gusto';
     };
     CompositeTypes: { [_ in never]: never };
   };
@@ -96,3 +146,5 @@ export type Database = {
 export type FilaCuenta = Database['public']['Tables']['cuentas']['Row'];
 export type FilaMovimiento = Database['public']['Tables']['movimientos']['Row'];
 export type FilaSaldo = Database['public']['Views']['saldos_cuentas']['Row'];
+export type FilaGrupo = Database['public']['Tables']['grupos_categoria']['Row'];
+export type FilaCategoria = Database['public']['Tables']['categorias']['Row'];

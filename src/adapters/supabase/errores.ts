@@ -12,7 +12,8 @@ const CODIGOS_DOMINIO = new Set<CodigoError>([
   'MONTO_INVALIDO', 'MONEDA_DISTINTA', 'FECHA_INVALIDA', 'NOMBRE_INVALIDO', 'ACREEDOR_INVALIDO',
   'DESCRIPCION_INVALIDA', 'CUENTA_NO_ENCONTRADA', 'CUENTA_ARCHIVADA', 'CUENTA_CON_HISTORIA',
   'INGRESO_A_DEUDA', 'MISMA_CUENTA', 'FALTA_MONTO_DESTINO', 'MONTO_DESTINO_INCOHERENTE',
-  'ANTES_DE_APERTURA', 'NOMBRE_DUPLICADO',
+  'ANTES_DE_APERTURA', 'NOMBRE_DUPLICADO', 'CATEGORIA_REQUERIDA', 'CATEGORIA_NO_ENCONTRADA',
+  'CATEGORIA_INCOHERENTE', 'CATEGORIA_ARCHIVADA', 'NATURALEZA_REQUERIDA', 'GRUPO_CON_CATEGORIAS',
 ]);
 
 /** Restricciones CHECK de la base → código del dominio. */
@@ -25,6 +26,11 @@ const POR_RESTRICCION: Record<string, [CodigoError, string]> = {
   movimientos_monto_destino_positivo: ['MONTO_INVALIDO', 'El monto recibido debe ser mayor que cero'],
   movimientos_descripcion_valida: ['DESCRIPCION_INVALIDA', 'La descripción admite hasta 200 caracteres'],
   movimientos_cuentas_segun_tipo: ['MISMA_CUENTA', 'Las cuentas no corresponden al tipo de movimiento'],
+  movimientos_categoria_segun_tipo: ['CATEGORIA_REQUERIDA', 'Ingresos y gastos llevan categoría; transferencias no'],
+  grupos_nombre_valido: ['NOMBRE_INVALIDO', 'El nombre del grupo debe tener entre 1 y 40 caracteres'],
+  grupos_nombre_unico: ['NOMBRE_DUPLICADO', 'Ya existe un grupo con ese nombre'],
+  categorias_nombre_valido: ['NOMBRE_INVALIDO', 'El nombre de la categoría debe tener entre 1 y 40 caracteres'],
+  categorias_nombre_unico: ['NOMBRE_DUPLICADO', 'Ya existe una categoría con ese nombre en el grupo'],
 };
 
 /**

@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { Boton } from '../compartido/boton';
 import { Monto } from '../compartido/monto';
+import { ResumenMes } from '../compartido/resumen-mes';
 import { Tarjeta } from '../compartido/tarjeta';
 import { EstadoService } from '../core/estado.service';
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, Boton, Monto, Tarjeta],
+  imports: [RouterLink, Boton, Monto, ResumenMes, Tarjeta],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (estado.saldos().length === 0 && !estado.cargando()) {
@@ -32,6 +33,14 @@ import { EstadoService } from '../core/estado.service';
       </div>
 
       <div class="columnas">
+        @for (r of estado.resumenMes(); track r.moneda) {
+          <app-tarjeta [titulo]="'Este mes' + (r.moneda === 'USD' ? ' · dólares' : '')">
+            <app-resumen-mes [resumen]="r" />
+          </app-tarjeta>
+        } @empty {
+          <app-tarjeta titulo="Este mes"><p class="tenue">Todavía no hay movimientos este mes.</p></app-tarjeta>
+        }
+
         <app-tarjeta titulo="Mis cuentas">
           <ul>
             @for (s of activos(); track s.cuenta.id) {
@@ -62,7 +71,7 @@ import { EstadoService } from '../core/estado.service';
     .columnas { margin-top: 1rem; }
     @media (min-width: 900px) {
       .resumen, .columnas { gap: 0.375rem; }
-      .columnas { margin-top: 0.375rem; grid-template-columns: 1fr 1fr; }
+      .columnas { margin-top: 0.375rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
       .resumen { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
     }
     dl { margin: 0; display: grid; gap: 0.75rem; }

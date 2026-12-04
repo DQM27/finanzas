@@ -8,6 +8,7 @@ import { hoyEnCostaRica } from '../../domain/fecha';
 import { Boton } from '../compartido/boton';
 import { Campo } from '../compartido/campo';
 import { CampoMonto } from '../compartido/campo-monto';
+import { SelectorCategoria } from '../compartido/selector-categoria';
 import { SelectorCuenta } from '../compartido/selector-cuenta';
 import { Tarjeta } from '../compartido/tarjeta';
 import { EstadoService } from '../core/estado.service';
@@ -22,7 +23,7 @@ const AYUDA: Record<Tipo, string> = {
 
 @Component({
   selector: 'app-registrar',
-  imports: [ReactiveFormsModule, RouterLink, Boton, Campo, CampoMonto, SelectorCuenta, Tarjeta],
+  imports: [ReactiveFormsModule, RouterLink, Boton, Campo, CampoMonto, SelectorCategoria, SelectorCuenta, Tarjeta],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './registrar.html',
   styleUrl: './registrar.css',
@@ -39,6 +40,7 @@ export class Registrar {
     tipo: ['gasto' as Tipo],
     origenId: [''],
     destinoId: [''],
+    categoriaId: [''],
     monto: [null as number | null, Validators.required],
     montoDestino: [null as number | null],
     fecha: [hoyEnCostaRica(), Validators.required],
@@ -74,8 +76,8 @@ export class Registrar {
     const monto = v.monto ?? null;
     if (monto === null || monto <= 0 || !v.fecha) return false;
     switch (this.tipo()) {
-      case 'ingreso': return Boolean(v.destinoId);
-      case 'gasto': return Boolean(v.origenId);
+      case 'ingreso': return Boolean(v.destinoId && v.categoriaId);
+      case 'gasto': return Boolean(v.origenId && v.categoriaId);
       case 'transferencia':
         return Boolean(v.origenId && v.destinoId && v.origenId !== v.destinoId)
           && (!this.cambioDeMoneda() || (v.montoDestino ?? 0) > 0);
@@ -83,7 +85,8 @@ export class Registrar {
   });
 
   protected elegirTipo(tipo: Tipo): void {
-    this.form.patchValue({ tipo, montoDestino: null });
+    // La categoría depende del tipo: al cambiar de tipo se elige de nuevo
+    this.form.patchValue({ tipo, montoDestino: null, categoriaId: '' });
   }
 
   protected async guardar(): Promise<void> {
@@ -94,10 +97,10 @@ export class Registrar {
     let entrada: EntradaMovimiento;
     switch (v.tipo) {
       case 'ingreso':
-        entrada = { ...comun, tipo: 'ingreso', destinoId: v.destinoId };
+        entrada = { ...comun, tipo: 'ingreso', destinoId: v.destinoId, categoriaId: v.categoriaId };
         break;
       case 'gasto':
-        entrada = { ...comun, tipo: 'gasto', origenId: v.origenId };
+        entrada = { ...comun, tipo: 'gasto', origenId: v.origenId, categoriaId: v.categoriaId };
         break;
       case 'transferencia':
         entrada = {

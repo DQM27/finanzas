@@ -12,9 +12,13 @@ import { fechaISO } from '../../src/domain/fecha';
 describe('casos de uso · escenario de diciembre', () => {
   let app: CasosDeUso;
   let ids: { bac: string; moto: string; tasaCero: string };
+  let cat: (nombre: string) => string;
 
   beforeEach(async () => {
     app = crearCasosDeUso(dependenciasEnMemoria(fechaISO('2026-12-03')));
+    await app.asegurarCatalogoInicial();
+    const { categorias } = await app.catalogo();
+    cat = (nombre) => categorias.find((c) => c.nombre === nombre)!.id;
 
     const bac = await app.abrirCuenta({ nombre: 'BAC', tipo: 'activo', moneda: 'CRC',
       saldoApertura: 100000, fechaApertura: '2026-12-01' });
@@ -24,11 +28,11 @@ describe('casos de uso · escenario de diciembre', () => {
       acreedor: 'Amigo', saldoApertura: 116000, fechaApertura: '2026-12-01' });
     ids = { bac: bac.id, moto: moto.id, tasaCero: tasaCero.id };
 
-    await app.registrarMovimiento({ tipo: 'ingreso', destinoId: ids.bac, monto: 232225,
+    await app.registrarMovimiento({ tipo: 'ingreso', destinoId: ids.bac, categoriaId: cat('Salario'), monto: 232225,
       fecha: '2026-12-02', descripcion: 'Salario' });
-    await app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, monto: 10000,
+    await app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, categoriaId: cat('Comida'), monto: 10000,
       fecha: '2026-12-02', descripcion: 'Comida' });
-    await app.registrarMovimiento({ tipo: 'gasto', origenId: ids.tasaCero, monto: 5000,
+    await app.registrarMovimiento({ tipo: 'gasto', origenId: ids.tasaCero, categoriaId: cat('Gustos'), monto: 5000,
       descripcion: 'Compra financiada' });
     await app.registrarMovimiento({ tipo: 'transferencia', origenId: ids.bac,
       destinoId: ids.tasaCero, monto: 18500, descripcion: 'Cuota Tasa Cero' });
@@ -57,7 +61,7 @@ describe('casos de uso · escenario de diciembre', () => {
   });
 
   it('usa la fecha de hoy si no se indica', async () => {
-    const m = await app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, monto: 1 });
+    const m = await app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, categoriaId: cat('Luz'), monto: 1 });
     expect(m.fecha).toBe('2026-12-03');
   });
 
@@ -81,14 +85,51 @@ describe('casos de uso · escenario de diciembre', () => {
 
   it('una cuenta archivada no recibe movimientos, pero su saldo sigue contando', async () => {
     await app.archivarCuenta(ids.tasaCero);
-    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: ids.tasaCero, monto: 1 }))
+    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: ids.tasaCero, categoriaId: cat('Luz'), monto: 1 }))
       .rejects.toBeInstanceOf(ErrorDominio);
     const { resumen } = await app.estadoFinanciero();
     expect(resumen.find((r) => r.moneda === 'CRC')?.deudas.unidades).toBe(102500);
   });
 
   it('falla con un error claro si la cuenta no existe', async () => {
-    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: 'no-existe', monto: 1 }))
+    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: 'no-existe', categoriaId: cat('Luz'), monto: 1 }))
       .rejects.toMatchObject({ codigo: 'CUENTA_NO_ENCONTRADA' });
+  });
+
+  it('crea el catálogo inicial una sola vez', async () => {
+    expect(await app.asegurarCatalogoInicial()).toBe(false);
+    const { grupos, categorias } = await app.catalogo();
+    expect(grupos.map((g) => g.nombre)).toEqual(
+      ['Hogar', 'Alimentación', 'Transporte', 'Familia', 'Servicios', 'Personal', 'Ingresos']);
+    expect(categorias).toHaveLength(17);
+  });
+
+  it('exige categoría en gastos y la valida', async () => {
+    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, categoriaId: '', monto: 1 }))
+      .rejects.toMatchObject({ codigo: 'CATEGORIA_REQUERIDA' });
+    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, categoriaId: cat('Salario'), monto: 1 }))
+      .rejects.toMatchObject({ codigo: 'CATEGORIA_INCOHERENTE' });
+  });
+
+  it('una categoría archivada ya no recibe movimientos', async () => {
+    await app.archivarCategoria(cat('Luz'));
+    await expect(app.registrarMovimiento({ tipo: 'gasto', origenId: ids.bac, categoriaId: cat('Luz'), monto: 1 }))
+      .rejects.toMatchObject({ codigo: 'CATEGORIA_ARCHIVADA' });
+  });
+
+  it('crea grupos y categorías nuevas al final del orden', async () => {
+    const grupo = await app.crearGrupo({ nombre: 'Mascotas', tipo: 'gasto' });
+    const categoria = await app.crearCategoria({ grupoId: grupo.id, nombre: 'Veterinario', naturaleza: 'necesidad' });
+    const { grupos } = await app.catalogo();
+    expect(grupos.at(-1)?.nombre).toBe('Mascotas');
+    expect(categoria.tipo).toBe('gasto');
+  });
+
+  it('resume el mes: ingresos, gastos por grupo y necesidad/gusto', async () => {
+    const [crc] = await app.resumenDelMes();
+    expect(crc?.ingresos.unidades).toBe(232225);
+    expect(crc?.gastos.unidades).toBe(15000);
+    expect(crc?.porGrupo.map((g) => g.grupo.nombre)).toEqual(['Alimentación', 'Personal']);
+    expect(crc?.porNaturaleza.gusto.unidades).toBe(5000);
   });
 });

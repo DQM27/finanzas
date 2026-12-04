@@ -1,3 +1,4 @@
+import type { Categoria, Grupo } from '../domain/categoria';
 import type { Cuenta } from '../domain/cuenta';
 import type { FechaISO } from '../domain/fecha';
 import type { Movimiento } from '../domain/movimiento';
@@ -38,6 +39,16 @@ export interface ConsultaSaldos {
   saldos(): Promise<SaldoCuenta[]>;
 }
 
+/** Grupos y categorías. */
+export interface CatalogoRepositorio {
+  listarGrupos(): Promise<Grupo[]>;
+  /** Cada categoría trae el tipo de su grupo. */
+  listarCategorias(): Promise<Categoria[]>;
+  /** Crea o actualiza. Lanza ErrorDominio('NOMBRE_DUPLICADO') si el nombre ya existe. */
+  guardarGrupo(grupo: Grupo): Promise<void>;
+  guardarCategoria(categoria: Categoria): Promise<void>;
+}
+
 export interface Reloj {
   hoy(): FechaISO;
 }
@@ -49,6 +60,7 @@ export interface GeneradorId {
 export interface Dependencias {
   readonly cuentas: CuentaRepositorio;
   readonly movimientos: MovimientoRepositorio;
+  readonly catalogo: CatalogoRepositorio;
   readonly consultaSaldos: ConsultaSaldos;
   readonly reloj: Reloj;
   readonly ids: GeneradorId;

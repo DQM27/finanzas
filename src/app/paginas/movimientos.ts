@@ -31,7 +31,7 @@ export class Movimientos {
         m.tipo !== 'ingreso' ? m.origenId : null,
         m.tipo !== 'gasto' ? m.destinoId : null,
       ].includes(filtro))
-      .map((m) => aFila(m, (id) => this.estado.cuenta(id)));
+      .map((m) => aFila(m, (id) => this.estado.cuenta(id), (id) => this.nombreCategoria(id)));
   });
 
   /** Para la lista del celular: agrupados por fecha, del más reciente al más antiguo. */
@@ -45,7 +45,8 @@ export class Movimientos {
     { campo: 'fecha', titulo: 'Fecha', tipo: 'fecha', prioridad: 0, ancho: 100 },
     { campo: 'tipoTexto', titulo: 'Tipo', prioridad: 2, ancho: 130 },
     { campo: 'descripcion', titulo: 'Nota', prioridad: 1 },
-    { campo: 'cuentas', titulo: 'Cuenta', prioridad: 1 },
+    { campo: 'categoria', titulo: 'Categoría', prioridad: 1 },
+    { campo: 'cuentas', titulo: 'Cuenta', prioridad: 2 },
     { campo: 'monto', titulo: 'Monto', tipo: 'dinero', prioridad: 0 },
     { campo: 'montoDestino', titulo: 'Recibido', tipo: 'dinero', campoMoneda: 'monedaDestino', prioridad: 3 },
   ];
@@ -55,6 +56,13 @@ export class Movimientos {
   ];
 
   protected readonly encabezadoGrupo = (valor: unknown) => formatearFecha(String(valor));
+
+  private nombreCategoria(id: string): string {
+    const c = this.estado.categoriaPorId().get(id);
+    if (!c) return '';
+    const g = this.estado.grupoPorId().get(c.grupoId);
+    return g ? `${g.nombre} · ${c.nombre}` : c.nombre;
+  }
 
   protected alFiltrar(e: Event): void {
     this.cuentaFiltro.set((e.target as HTMLSelectElement).value);

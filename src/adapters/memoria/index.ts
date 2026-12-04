@@ -1,4 +1,5 @@
 import type {
+  CatalogoRepositorio,
   ConsultaSaldos,
   CuentaRepositorio,
   Dependencias,
@@ -6,6 +7,7 @@ import type {
   MovimientoRepositorio,
   Reloj,
 } from '../../application/puertos';
+import type { Categoria, Grupo } from '../../domain/categoria';
 import type { Cuenta } from '../../domain/cuenta';
 import { ErrorDominio } from '../../domain/errores';
 import type { FechaISO } from '../../domain/fecha';
@@ -20,6 +22,8 @@ import { calcularSaldo } from '../../domain/saldo';
 export class AlmacenMemoria {
   private readonly cuentas = new Map<string, Cuenta>();
   private readonly movimientos = new Map<string, Movimiento>();
+  private readonly grupos = new Map<string, Grupo>();
+  private readonly categorias = new Map<string, Categoria>();
 
   readonly cuentasRepo: CuentaRepositorio = {
     listar: async () => [...this.cuentas.values()],
@@ -42,6 +46,9 @@ export class AlmacenMemoria {
       if (cuentasDe(movimiento).some((id) => !this.cuentas.has(id))) {
         throw new ErrorDominio('CUENTA_NO_ENCONTRADA', 'La cuenta no existe');
       }
+      if (movimiento.tipo !== 'transferencia' && !this.categorias.has(movimiento.categoriaId)) {
+        throw new ErrorDominio('CATEGORIA_NO_ENCONTRADA', 'La categoría no existe');
+      }
       this.movimientos.set(movimiento.id, movimiento);
     },
 
@@ -55,6 +62,30 @@ export class AlmacenMemoria {
         .filter((m) => !filtro.hasta || m.fecha <= filtro.hasta)
         .filter((m) => !filtro.cuentaId || cuentasDe(m).includes(filtro.cuentaId))
         .sort((a, b) => b.fecha.localeCompare(a.fecha)),
+  };
+
+  readonly catalogoRepo: CatalogoRepositorio = {
+    listarGrupos: async () => [...this.grupos.values()],
+    listarCategorias: async () => [...this.categorias.values()],
+
+    guardarGrupo: async (grupo) => {
+      const duplicado = [...this.grupos.values()].some(
+        (g) => g.id !== grupo.id && g.tipo === grupo.tipo && g.nombre === grupo.nombre,
+      );
+      if (duplicado) throw new ErrorDominio('NOMBRE_DUPLICADO', `Ya existe un grupo llamado ${grupo.nombre}`);
+      this.grupos.set(grupo.id, grupo);
+    },
+
+    guardarCategoria: async (categoria) => {
+      if (!this.grupos.has(categoria.grupoId)) {
+        throw new ErrorDominio('CATEGORIA_NO_ENCONTRADA', 'El grupo no existe');
+      }
+      const duplicada = [...this.categorias.values()].some(
+        (c) => c.id !== categoria.id && c.grupoId === categoria.grupoId && c.nombre === categoria.nombre,
+      );
+      if (duplicada) throw new ErrorDominio('NOMBRE_DUPLICADO', `Ya existe la categoría ${categoria.nombre} en ese grupo`);
+      this.categorias.set(categoria.id, categoria);
+    },
   };
 
   readonly consultaSaldos: ConsultaSaldos = {
@@ -94,6 +125,7 @@ export function dependenciasEnMemoria(hoy: FechaISO): Dependencias & { reloj: Re
   return {
     cuentas: almacen.cuentasRepo,
     movimientos: almacen.movimientosRepo,
+    catalogo: almacen.catalogoRepo,
     consultaSaldos: almacen.consultaSaldos,
     reloj: new RelojFijo(hoy),
     ids: new IdsSecuenciales(),

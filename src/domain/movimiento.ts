@@ -1,3 +1,4 @@
+import type { Categoria } from './categoria';
 import type { Cuenta } from './cuenta';
 import type { Dinero } from './dinero';
 import { ErrorDominio } from './errores';
@@ -11,6 +12,8 @@ import type { FechaISO } from './fecha';
  *                   es una deuda, la compra quedó financiada y la deuda crece.
  *  transferencia  → dinero que cambia de lugar sin ser gasto ni ingreso:
  *                   pagar una deuda, recibir un préstamo, cambiar ₡ a $.
+ *
+ * Ingresos y gastos llevan categoría obligatoria; las transferencias no.
  *
  * El monto siempre es positivo; el tipo define la dirección.
  */
@@ -26,12 +29,14 @@ export interface Ingreso extends Base {
   readonly tipo: 'ingreso';
   readonly destinoId: string;
   readonly monto: Dinero;
+  readonly categoriaId: string;
 }
 
 export interface Gasto extends Base {
   readonly tipo: 'gasto';
   readonly origenId: string;
   readonly monto: Dinero;
+  readonly categoriaId: string;
 }
 
 export interface Transferencia extends Base {
@@ -46,9 +51,9 @@ export interface Transferencia extends Base {
 
 export type DatosMovimiento =
   | { readonly tipo: 'ingreso'; readonly id: string; readonly fecha: FechaISO; readonly descripcion?: string;
-      readonly destino: Cuenta; readonly monto: Dinero }
+      readonly destino: Cuenta; readonly monto: Dinero; readonly categoria: Categoria }
   | { readonly tipo: 'gasto'; readonly id: string; readonly fecha: FechaISO; readonly descripcion?: string;
-      readonly origen: Cuenta; readonly monto: Dinero }
+      readonly origen: Cuenta; readonly monto: Dinero; readonly categoria: Categoria }
   | { readonly tipo: 'transferencia'; readonly id: string; readonly fecha: FechaISO; readonly descripcion?: string;
       readonly origen: Cuenta; readonly destino: Cuenta; readonly monto: Dinero; readonly montoDestino?: Dinero };
 
@@ -76,13 +81,17 @@ export function crearMovimiento(datos: DatosMovimiento): Movimiento {
         throw new ErrorDominio('INGRESO_A_DEUDA', 'Un ingreso solo puede entrar a una cuenta de activo');
       }
       exigirMoneda(datos.monto, datos.destino);
-      return { ...base, tipo: 'ingreso', destinoId: datos.destino.id, monto: datos.monto };
+      exigirCategoria(datos.categoria, 'ingreso');
+      return { ...base, tipo: 'ingreso', destinoId: datos.destino.id, monto: datos.monto,
+        categoriaId: datos.categoria.id };
     }
 
     case 'gasto': {
       exigirUsable(datos.origen, datos.fecha);
       exigirMoneda(datos.monto, datos.origen);
-      return { ...base, tipo: 'gasto', origenId: datos.origen.id, monto: datos.monto };
+      exigirCategoria(datos.categoria, 'gasto');
+      return { ...base, tipo: 'gasto', origenId: datos.origen.id, monto: datos.monto,
+        categoriaId: datos.categoria.id };
     }
 
     case 'transferencia': {
@@ -136,6 +145,19 @@ export function cuentasDe(m: Movimiento): string[] {
       return [m.origenId];
     case 'transferencia':
       return [m.origenId, m.destinoId];
+  }
+}
+
+/** Categoría del mismo tipo que el movimiento y activa (ella y su grupo). */
+function exigirCategoria(categoria: Categoria, tipo: 'ingreso' | 'gasto'): void {
+  if (categoria.tipo !== tipo) {
+    throw new ErrorDominio(
+      'CATEGORIA_INCOHERENTE',
+      `${categoria.nombre} es una categoría de ${categoria.tipo}, no de ${tipo}`,
+    );
+  }
+  if (categoria.archivada) {
+    throw new ErrorDominio('CATEGORIA_ARCHIVADA', `La categoría ${categoria.nombre} está archivada`);
   }
 }
 

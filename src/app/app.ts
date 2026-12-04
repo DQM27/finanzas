@@ -39,6 +39,7 @@ export class App {
     { ruta: '/movimientos', texto: 'Movimientos', icono: 'movimientos' },
     { ruta: '/registrar', texto: 'Registrar', icono: 'registrar', destacado: true },
     { ruta: '/cuentas', texto: 'Cuentas', icono: 'cuentas' },
+    { ruta: '/categorias', texto: 'Categorías', icono: 'categorias' },
   ];
 
   protected alternarMenu(): void {
