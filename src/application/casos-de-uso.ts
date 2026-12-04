@@ -13,6 +13,9 @@ import { archivarCuenta as archivar, crearCuenta, type Cuenta, type TipoCuenta }
 import { Dinero, type Moneda } from '../domain/dinero';
 import { ErrorDominio } from '../domain/errores';
 import { fechaISO } from '../domain/fecha';
+import { crearIngresoFijo, crearIngresoPuntual, type IngresoFijo, type IngresoPuntual } from '../domain/ingreso-esperado';
+import { crearPeriodo, type PeriodoPago, quincenaDePeriodo, quincenaQueContiene } from '../domain/periodo';
+import { resumirQuincena, type ResumenQuincena } from '../domain/resumen-quincena';
 import { crearMovimiento, type Movimiento } from '../domain/movimiento';
 import { mesDe, resumirPeriodo, type ResumenPeriodo } from '../domain/resumen';
 import { resumirPatrimonio, type ResumenMoneda, type SaldoCuenta } from '../domain/saldo';
@@ -49,6 +52,22 @@ export type EntradaMovimiento =
 export interface EstadoFinanciero {
   readonly saldos: SaldoCuenta[];
   readonly resumen: ResumenMoneda[];
+}
+
+export interface EntradaIngresoEsperado {
+  readonly nombre: string;
+  readonly categoriaId: string;
+  readonly cuentaId: string;
+  /** En unidades de la moneda de la cuenta. */
+  readonly monto: number;
+}
+
+export interface FechasPeriodo {
+  readonly inicioCorte: string;
+  readonly finCorte: string;
+  readonly reportarAntes: string;
+  readonly fechaPago: string;
+  readonly oficial: boolean;
 }
 
 export interface Catalogo {
@@ -216,6 +235,106 @@ export function crearCasosDeUso(deps: Dependencias) {
 
     async listarMovimientos(filtro?: FiltroMovimientos): Promise<Movimiento[]> {
       return deps.movimientos.listar(filtro);
+    },
+
+    // ---------------- Calendario y quincenas
+    async calendario(): Promise<PeriodoPago[]> {
+      return (await deps.calendario.listar()).sort((a, b) => a.fechaPago.localeCompare(b.fechaPago));
+    },
+
+    async agregarPeriodo(entrada: FechasPeriodo & { anio: number; mes: number; quincena: number }): Promise<PeriodoPago> {
+      const periodo = crearPeriodo({
+        id: deps.ids.nuevo(),
+        anio: entrada.anio,
+        mes: entrada.mes,
+        quincena: entrada.quincena,
+        inicioCorte: fechaISO(entrada.inicioCorte),
+        finCorte: fechaISO(entrada.finCorte),
+        reportarAntes: fechaISO(entrada.reportarAntes),
+        fechaPago: fechaISO(entrada.fechaPago),
+        oficial: entrada.oficial,
+      });
+      await deps.calendario.guardar(periodo);
+      return periodo;
+    },
+
+    async actualizarPeriodo(id: string, fechas: FechasPeriodo): Promise<PeriodoPago> {
+      const actual = (await deps.calendario.listar()).find((p) => p.id === id);
+      if (!actual) throw new ErrorDominio('PERIODO_NO_ENCONTRADO', 'El periodo no existe');
+      const periodo = crearPeriodo({
+        ...actual,
+        inicioCorte: fechaISO(fechas.inicioCorte),
+        finCorte: fechaISO(fechas.finCorte),
+        reportarAntes: fechaISO(fechas.reportarAntes),
+        fechaPago: fechaISO(fechas.fechaPago),
+        oficial: fechas.oficial,
+      });
+      await deps.calendario.guardar(periodo);
+      return periodo;
+    },
+
+    async planIngresos(): Promise<{ fijos: IngresoFijo[]; puntuales: IngresoPuntual[] }> {
+      const [fijos, puntuales] = await Promise.all([deps.planIngresos.listarFijos(), deps.planIngresos.listarPuntuales()]);
+      return { fijos: fijos.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), puntuales };
+    },
+
+    async crearIngresoFijo(entrada: EntradaIngresoEsperado & { quincena: 1 | 2 | null }): Promise<IngresoFijo> {
+      const [cuenta, categoria] = await Promise.all([
+        cuentaExistente(entrada.cuentaId),
+        categoriaParaRegistrar(entrada.categoriaId),
+      ]);
+      const fijo = crearIngresoFijo({
+        id: deps.ids.nuevo(), nombre: entrada.nombre, categoria, cuenta,
+        monto: Dinero.deUnidades(entrada.monto, cuenta.moneda), quincena: entrada.quincena,
+      });
+      await deps.planIngresos.guardarFijo(fijo);
+      return fijo;
+    },
+
+    /** Deja de esperarse desde ya; no se borra para que el historial de planes sea legible. */
+    async desactivarIngresoFijo(id: string): Promise<void> {
+      const fijo = (await deps.planIngresos.listarFijos()).find((f) => f.id === id);
+      if (!fijo) throw new ErrorDominio('INGRESO_ESPERADO_NO_ENCONTRADO', 'El ingreso esperado no existe');
+      if (fijo.activo) await deps.planIngresos.guardarFijo({ ...fijo, activo: false });
+    },
+
+    async crearIngresoPuntual(entrada: EntradaIngresoEsperado & { periodoId: string }): Promise<IngresoPuntual> {
+      const [cuenta, categoria, periodos] = await Promise.all([
+        cuentaExistente(entrada.cuentaId),
+        categoriaParaRegistrar(entrada.categoriaId),
+        deps.calendario.listar(),
+      ]);
+      const periodo = periodos.find((p) => p.id === entrada.periodoId);
+      if (!periodo) throw new ErrorDominio('PERIODO_NO_ENCONTRADO', 'El periodo no existe');
+      const puntual = crearIngresoPuntual({
+        id: deps.ids.nuevo(), nombre: entrada.nombre, categoria, cuenta, periodo,
+        monto: Dinero.deUnidades(entrada.monto, cuenta.moneda),
+      });
+      await deps.planIngresos.guardarPuntual(puntual);
+      return puntual;
+    },
+
+    async eliminarIngresoPuntual(id: string): Promise<void> {
+      await deps.planIngresos.eliminarPuntual(id);
+    },
+
+    /**
+     * Resumen de una quincena (por defecto, la que contiene hoy): esperado vs
+     * recibido y flujo de caja. Null si el calendario no cubre esa fecha.
+     */
+    async resumenQuincena(periodoId?: string): Promise<ResumenQuincena | null> {
+      const periodos = await deps.calendario.listar();
+      const quincena = periodoId
+        ? quincenaDePeriodo(periodos, periodoId)
+        : quincenaQueContiene(periodos, deps.reloj.hoy());
+      if (!quincena) return null;
+      const [fijos, puntuales, movimientos, cuentas] = await Promise.all([
+        deps.planIngresos.listarFijos(),
+        deps.planIngresos.listarPuntuales(),
+        deps.movimientos.listar({ desde: quincena.desde, ...(quincena.hasta && { hasta: quincena.hasta }) }),
+        deps.cuentas.listar(),
+      ]);
+      return resumirQuincena({ quincena, fijos, puntuales, movimientos, cuentas });
     },
 
     // ---------------- Lecturas

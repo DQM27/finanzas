@@ -1,10 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
+  CalendarioRepositorio,
   CatalogoRepositorio,
   ConsultaSaldos,
   CuentaRepositorio,
   Dependencias,
   MovimientoRepositorio,
+  PlanIngresosRepositorio,
 } from '../../application/puertos';
 import type { Moneda } from '../../domain/dinero';
 import { ErrorInfraestructura } from '../../domain/errores';
@@ -12,7 +14,8 @@ import { hoyEnCostaRica } from '../../domain/fecha';
 import { traducirError } from './errores';
 import {
   catalogoAJson, categoriaAFila, cuentaAFila, filaACategoria, filaACuenta, filaAGrupo, filaAMovimiento, filaASaldo, grupoAFila,
-  movimientoAFila,
+  filaAIngresoFijo, filaAIngresoPuntual, filaAPeriodo, ingresoFijoAFila, ingresoPuntualAFila, movimientoAFila,
+  periodoAFila,
 } from './mapeo';
 import type { Database } from './tipos-db';
 
@@ -52,18 +55,20 @@ export function cuentasSupabase(db: ClienteSupabase): CuentaRepositorio {
   };
 }
 
+/** La moneda de montos que dependen de una cuenta (movimientos, ingresos esperados). */
+async function monedasDeCuentas(db: ClienteSupabase): Promise<(id: string) => Moneda> {
+  const { data, error } = await db.from('cuentas').select('id, moneda');
+  if (error) throw traducirError(error, 'leer las monedas de las cuentas');
+  const mapa = new Map(data.map((c) => [c.id, c.moneda]));
+  return (id) => {
+    const moneda = mapa.get(id);
+    if (!moneda) throw new ErrorInfraestructura(`Cuenta ${id} no encontrada`);
+    return moneda;
+  };
+}
+
 export function movimientosSupabase(db: ClienteSupabase): MovimientoRepositorio {
-  /** La moneda de cada movimiento se deduce de sus cuentas. */
-  async function monedas(): Promise<(id: string) => Moneda> {
-    const { data, error } = await db.from('cuentas').select('id, moneda');
-    if (error) throw traducirError(error, 'leer las monedas de las cuentas');
-    const mapa = new Map(data.map((c) => [c.id, c.moneda]));
-    return (id) => {
-      const moneda = mapa.get(id);
-      if (!moneda) throw new ErrorInfraestructura(`Cuenta ${id} no encontrada al leer movimientos`);
-      return moneda;
-    };
-  }
+  const monedas = () => monedasDeCuentas(db);
 
   return {
     async registrar(movimiento) {
@@ -143,6 +148,47 @@ export function catalogoSupabase(db: ClienteSupabase): CatalogoRepositorio {
   };
 }
 
+export function calendarioSupabase(db: ClienteSupabase): CalendarioRepositorio {
+  return {
+    async listar() {
+      const { data, error } = await db.from('periodos_pago').select('*').order('fecha_pago');
+      if (error) throw traducirError(error, 'leer el calendario');
+      return data.map(filaAPeriodo);
+    },
+    async guardar(periodo) {
+      const { error } = await db.from('periodos_pago').upsert(periodoAFila(periodo), { onConflict: 'id' });
+      if (error) throw traducirError(error, 'guardar el periodo');
+    },
+  };
+}
+
+export function planIngresosSupabase(db: ClienteSupabase): PlanIngresosRepositorio {
+  return {
+    async listarFijos() {
+      const [{ data, error }, monedaDe] = await Promise.all([db.from('ingresos_fijos').select('*'), monedasDeCuentas(db)]);
+      if (error) throw traducirError(error, 'leer los ingresos fijos');
+      return data.map((f) => filaAIngresoFijo(f, monedaDe));
+    },
+    async guardarFijo(fijo) {
+      const { error } = await db.from('ingresos_fijos').upsert(ingresoFijoAFila(fijo), { onConflict: 'id' });
+      if (error) throw traducirError(error, 'guardar el ingreso fijo');
+    },
+    async listarPuntuales() {
+      const [{ data, error }, monedaDe] = await Promise.all([db.from('ingresos_puntuales').select('*'), monedasDeCuentas(db)]);
+      if (error) throw traducirError(error, 'leer los ingresos puntuales');
+      return data.map((f) => filaAIngresoPuntual(f, monedaDe));
+    },
+    async guardarPuntual(puntual) {
+      const { error } = await db.from('ingresos_puntuales').upsert(ingresoPuntualAFila(puntual), { onConflict: 'id' });
+      if (error) throw traducirError(error, 'guardar el ingreso puntual');
+    },
+    async eliminarPuntual(id) {
+      const { error } = await db.from('ingresos_puntuales').delete().eq('id', id);
+      if (error) throw traducirError(error, 'eliminar el ingreso puntual');
+    },
+  };
+}
+
 export function saldosSupabase(db: ClienteSupabase): ConsultaSaldos {
   return {
     async saldos() {
@@ -159,6 +205,8 @@ export function dependenciasSupabase(db: ClienteSupabase): Dependencias {
     cuentas: cuentasSupabase(db),
     movimientos: movimientosSupabase(db),
     catalogo: catalogoSupabase(db),
+    calendario: calendarioSupabase(db),
+    planIngresos: planIngresosSupabase(db),
     consultaSaldos: saldosSupabase(db),
     reloj: { hoy: () => hoyEnCostaRica() },
     ids: { nuevo: () => crypto.randomUUID() },

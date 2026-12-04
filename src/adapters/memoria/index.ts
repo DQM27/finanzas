@@ -1,16 +1,20 @@
 import type {
+  CalendarioRepositorio,
   CatalogoRepositorio,
   ConsultaSaldos,
   CuentaRepositorio,
   Dependencias,
   GeneradorId,
   MovimientoRepositorio,
+  PlanIngresosRepositorio,
   Reloj,
 } from '../../application/puertos';
 import type { Categoria, Grupo } from '../../domain/categoria';
 import type { Cuenta } from '../../domain/cuenta';
 import { ErrorDominio } from '../../domain/errores';
 import type { FechaISO } from '../../domain/fecha';
+import type { IngresoFijo, IngresoPuntual } from '../../domain/ingreso-esperado';
+import type { PeriodoPago } from '../../domain/periodo';
 import { cuentasDe, type Movimiento } from '../../domain/movimiento';
 import { calcularSaldo } from '../../domain/saldo';
 
@@ -24,6 +28,9 @@ export class AlmacenMemoria {
   private readonly movimientos = new Map<string, Movimiento>();
   private readonly grupos = new Map<string, Grupo>();
   private readonly categorias = new Map<string, Categoria>();
+  private readonly periodos = new Map<string, PeriodoPago>();
+  private readonly fijos = new Map<string, IngresoFijo>();
+  private readonly puntuales = new Map<string, IngresoPuntual>();
 
   readonly cuentasRepo: CuentaRepositorio = {
     listar: async () => [...this.cuentas.values()],
@@ -99,6 +106,30 @@ export class AlmacenMemoria {
     },
   };
 
+  readonly calendarioRepo: CalendarioRepositorio = {
+    listar: async () => [...this.periodos.values()],
+    guardar: async (periodo) => {
+      const choca = [...this.periodos.values()].some(
+        (p) => p.id !== periodo.id &&
+          (p.fechaPago === periodo.fechaPago ||
+           (p.anio === periodo.anio && p.mes === periodo.mes && p.quincena === periodo.quincena)),
+      );
+      if (choca) throw new ErrorDominio('PERIODO_INVALIDO', 'Ya existe un periodo con esa fecha de pago o quincena');
+      this.periodos.set(periodo.id, periodo);
+    },
+  };
+
+  readonly planIngresosRepo: PlanIngresosRepositorio = {
+    listarFijos: async () => [...this.fijos.values()],
+    guardarFijo: async (f) => { this.fijos.set(f.id, f); },
+    listarPuntuales: async () => [...this.puntuales.values()],
+    guardarPuntual: async (p) => {
+      if (!this.periodos.has(p.periodoId)) throw new ErrorDominio('PERIODO_NO_ENCONTRADO', 'El periodo no existe');
+      this.puntuales.set(p.id, p);
+    },
+    eliminarPuntual: async (id) => { this.puntuales.delete(id); },
+  };
+
   readonly consultaSaldos: ConsultaSaldos = {
     saldos: async () => {
       const todos = [...this.movimientos.values()];
@@ -137,6 +168,8 @@ export function dependenciasEnMemoria(hoy: FechaISO): Dependencias & { reloj: Re
     cuentas: almacen.cuentasRepo,
     movimientos: almacen.movimientosRepo,
     catalogo: almacen.catalogoRepo,
+    calendario: almacen.calendarioRepo,
+    planIngresos: almacen.planIngresosRepo,
     consultaSaldos: almacen.consultaSaldos,
     reloj: new RelojFijo(hoy),
     ids: new IdsSecuenciales(),

@@ -37,4 +37,17 @@ export async function cargarDatosDemo(app: CasosDeUso): Promise<void> {
   ];
 
   for (const m of movimientos) await app.registrarMovimiento(m);
+
+  const periodos = [
+    { anio: 2026, mes: 11, quincena: 2, inicioCorte: '2026-11-02', finCorte: '2026-11-13', reportarAntes: '2026-11-17', fechaPago: '2026-11-30', oficial: true },
+    { anio: 2026, mes: 12, quincena: 1, inicioCorte: '2026-11-14', finCorte: '2026-12-01', reportarAntes: '2026-12-07', fechaPago: '2026-12-15', oficial: true },
+    { anio: 2026, mes: 12, quincena: 2, inicioCorte: '2026-12-02', finCorte: '2026-12-15', reportarAntes: '2026-12-18', fechaPago: '2026-12-30', oficial: true },
+    { anio: 2027, mes: 1, quincena: 1, inicioCorte: '2026-12-16', finCorte: '2027-01-01', reportarAntes: '2027-01-07', fechaPago: '2027-01-15', oficial: false },
+  ];
+  const creados = [];
+  for (const p of periodos) creados.push(await app.agregarPeriodo(p));
+
+  await app.crearIngresoFijo({ nombre: 'Salario neto', categoriaId: cat('Salario'), cuentaId: banco.id, monto: 250000, quincena: null });
+  await app.crearIngresoFijo({ nombre: 'Aporte familiar', categoriaId: cat('Aportes familiares'), cuentaId: banco.id, monto: 50000, quincena: 2 });
+  await app.crearIngresoPuntual({ periodoId: creados[0]!.id, nombre: 'Aguinaldo', categoriaId: cat('Aguinaldo'), cuentaId: banco.id, monto: 300000 });
 }

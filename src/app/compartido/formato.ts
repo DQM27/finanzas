@@ -56,6 +56,13 @@ export function interpretarMonto(texto: string): number | null {
 }
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+export const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
+  'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+/** "Noviembre 2026 · Q2" */
+export function nombrePeriodo(p: { anio: number; mes: number; quincena: number }): string {
+  return `${MESES_LARGOS[p.mes - 1]} ${p.anio} · Q${p.quincena}`;
+}
 
 /** "2026-12-03" → "3 dic" (o "3 dic 2025" si no es del año en curso). */
 export function formatearFecha(iso: string, anioActual = new Date().getFullYear()): string {

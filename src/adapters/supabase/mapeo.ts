@@ -3,8 +3,13 @@ import type { Cuenta } from '../../domain/cuenta';
 import { Dinero, type Moneda } from '../../domain/dinero';
 import { ErrorInfraestructura } from '../../domain/errores';
 import { fechaISO } from '../../domain/fecha';
+import type { IngresoFijo, IngresoPuntual } from '../../domain/ingreso-esperado';
 import type { Movimiento } from '../../domain/movimiento';
-import type { Database, FilaCategoria, FilaCuenta, FilaGrupo, FilaMovimiento, FilaSaldo } from './tipos-db';
+import { crearPeriodo, type PeriodoPago } from '../../domain/periodo';
+import type {
+  Database, FilaCategoria, FilaCuenta, FilaGrupo, FilaIngresoFijo, FilaIngresoPuntual, FilaMovimiento, FilaPeriodo,
+  FilaSaldo,
+} from './tipos-db';
 
 /**
  * Traducción entre filas de la base y entidades del dominio.
@@ -141,4 +146,51 @@ export function catalogoAJson(grupos: readonly Grupo[], categorias: readonly Cat
       .filter((c) => c.grupoId === g.id)
       .map((c) => ({ id: c.id, nombre: c.nombre, naturaleza: c.naturaleza, orden: c.orden })),
   }));
+}
+
+// ---------------- Calendario e ingresos esperados
+
+export function filaAPeriodo(f: FilaPeriodo): PeriodoPago {
+  return crearPeriodo({
+    id: f.id, anio: f.anio, mes: f.mes, quincena: f.quincena,
+    inicioCorte: fechaISO(f.inicio_corte), finCorte: fechaISO(f.fin_corte),
+    reportarAntes: fechaISO(f.reportar_antes), fechaPago: fechaISO(f.fecha_pago), oficial: f.oficial,
+  });
+}
+
+export function periodoAFila(p: PeriodoPago): Database['public']['Tables']['periodos_pago']['Insert'] {
+  return {
+    id: p.id, anio: p.anio, mes: p.mes, quincena: p.quincena, inicio_corte: p.inicioCorte, fin_corte: p.finCorte,
+    reportar_antes: p.reportarAntes, fecha_pago: p.fechaPago, oficial: p.oficial,
+  };
+}
+
+const quincenaDe = (q: number | null): 1 | 2 | null => (q === 1 || q === 2 ? q : null);
+
+export function filaAIngresoFijo(f: FilaIngresoFijo, monedaDe: (cuentaId: string) => Moneda): IngresoFijo {
+  return {
+    id: f.id, nombre: f.nombre, categoriaId: f.categoria_id, cuentaId: f.cuenta_id,
+    monto: Dinero.deCentimos(f.monto, monedaDe(f.cuenta_id)), quincena: quincenaDe(f.quincena), activo: f.activo,
+  };
+}
+
+export function ingresoFijoAFila(i: IngresoFijo): Database['public']['Tables']['ingresos_fijos']['Insert'] {
+  return {
+    id: i.id, nombre: i.nombre, categoria_id: i.categoriaId, cuenta_id: i.cuentaId, monto: i.monto.centimos,
+    quincena: i.quincena, activo: i.activo,
+  };
+}
+
+export function filaAIngresoPuntual(f: FilaIngresoPuntual, monedaDe: (cuentaId: string) => Moneda): IngresoPuntual {
+  return {
+    id: f.id, periodoId: f.periodo_id, nombre: f.nombre, categoriaId: f.categoria_id, cuentaId: f.cuenta_id,
+    monto: Dinero.deCentimos(f.monto, monedaDe(f.cuenta_id)),
+  };
+}
+
+export function ingresoPuntualAFila(i: IngresoPuntual): Database['public']['Tables']['ingresos_puntuales']['Insert'] {
+  return {
+    id: i.id, periodo_id: i.periodoId, nombre: i.nombre, categoria_id: i.categoriaId, cuenta_id: i.cuentaId,
+    monto: i.monto.centimos,
+  };
 }

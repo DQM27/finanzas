@@ -1,6 +1,8 @@
 import type { Categoria, Grupo } from '../domain/categoria';
 import type { Cuenta } from '../domain/cuenta';
 import type { FechaISO } from '../domain/fecha';
+import type { IngresoFijo, IngresoPuntual } from '../domain/ingreso-esperado';
+import type { PeriodoPago } from '../domain/periodo';
 import type { Movimiento } from '../domain/movimiento';
 import type { SaldoCuenta } from '../domain/saldo';
 
@@ -55,6 +57,23 @@ export interface CatalogoRepositorio {
   crearCatalogoInicial(grupos: readonly Grupo[], categorias: readonly Categoria[]): Promise<boolean>;
 }
 
+/** Calendario de cortes y pagos. */
+export interface CalendarioRepositorio {
+  listar(): Promise<PeriodoPago[]>;
+  /** Crea o actualiza. */
+  guardar(periodo: PeriodoPago): Promise<void>;
+}
+
+/** Plan de ingresos: fijos y puntuales. */
+export interface PlanIngresosRepositorio {
+  listarFijos(): Promise<IngresoFijo[]>;
+  guardarFijo(fijo: IngresoFijo): Promise<void>;
+  listarPuntuales(): Promise<IngresoPuntual[]>;
+  guardarPuntual(puntual: IngresoPuntual): Promise<void>;
+  /** Un puntual es un plan, no historia: se puede borrar. */
+  eliminarPuntual(id: string): Promise<void>;
+}
+
 export interface Reloj {
   hoy(): FechaISO;
 }
@@ -67,6 +86,8 @@ export interface Dependencias {
   readonly cuentas: CuentaRepositorio;
   readonly movimientos: MovimientoRepositorio;
   readonly catalogo: CatalogoRepositorio;
+  readonly calendario: CalendarioRepositorio;
+  readonly planIngresos: PlanIngresosRepositorio;
   readonly consultaSaldos: ConsultaSaldos;
   readonly reloj: Reloj;
   readonly ids: GeneradorId;

@@ -14,6 +14,7 @@ const CODIGOS_DOMINIO = new Set<CodigoError>([
   'INGRESO_A_DEUDA', 'MISMA_CUENTA', 'FALTA_MONTO_DESTINO', 'MONTO_DESTINO_INCOHERENTE',
   'ANTES_DE_APERTURA', 'NOMBRE_DUPLICADO', 'CATEGORIA_REQUERIDA', 'CATEGORIA_NO_ENCONTRADA',
   'CATEGORIA_INCOHERENTE', 'CATEGORIA_ARCHIVADA', 'NATURALEZA_REQUERIDA', 'GRUPO_CON_CATEGORIAS',
+  'PERIODO_INVALIDO', 'PERIODO_NO_ENCONTRADO', 'INGRESO_ESPERADO_NO_ENCONTRADO',
 ]);
 
 /** Restricciones CHECK de la base → código del dominio. */
@@ -31,6 +32,13 @@ const POR_RESTRICCION: Record<string, [CodigoError, string]> = {
   grupos_nombre_unico: ['NOMBRE_DUPLICADO', 'Ya existe un grupo con ese nombre'],
   categorias_nombre_valido: ['NOMBRE_INVALIDO', 'El nombre de la categoría debe tener entre 1 y 40 caracteres'],
   categorias_nombre_unico: ['NOMBRE_DUPLICADO', 'Ya existe una categoría con ese nombre en el grupo'],
+  periodos_fechas_ordenadas: ['PERIODO_INVALIDO', 'Las fechas deben ir en orden: corte ≤ fin ≤ reportar ≤ pago'],
+  periodos_unico: ['PERIODO_INVALIDO', 'Ya existe ese periodo'],
+  periodos_pago_unico: ['PERIODO_INVALIDO', 'Ya hay otro periodo con esa fecha de pago'],
+  fijos_nombre_valido: ['NOMBRE_INVALIDO', 'El nombre debe tener entre 1 y 60 caracteres'],
+  fijos_monto_positivo: ['MONTO_INVALIDO', 'El monto debe ser mayor que cero'],
+  puntuales_nombre_valido: ['NOMBRE_INVALIDO', 'El nombre debe tener entre 1 y 60 caracteres'],
+  puntuales_monto_positivo: ['MONTO_INVALIDO', 'El monto debe ser mayor que cero'],
 };
 
 /**

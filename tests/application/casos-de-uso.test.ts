@@ -140,4 +140,60 @@ describe('casos de uso · escenario de diciembre', () => {
     const { grupos, categorias } = await nueva.catalogo();
     expect([grupos.length, categorias.length]).toEqual([7, 17]);
   });
+
+});
+
+describe('casos de uso · quincenas', () => {
+  it('arma la quincena actual con el plan y lo recibido', async () => {
+    const deps = dependenciasEnMemoria(fechaISO('2026-12-03'));
+    const app = crearCasosDeUso(deps);
+    await app.asegurarCatalogoInicial();
+    const { categorias } = await app.catalogo();
+    const cat = (n: string) => categorias.find((c) => c.nombre === n)!.id;
+    const bac = await app.abrirCuenta({ nombre: 'BAC', tipo: 'activo', moneda: 'CRC', saldoApertura: 0, fechaApertura: '2026-11-01' });
+
+    for (const [id, mes, q, pago] of [['nov-2', 11, 2, '2026-11-30'], ['dic-1', 12, 1, '2026-12-15']] as const) {
+      await deps.calendario.guardar({ id, anio: 2026, mes, quincena: q, inicioCorte: fechaISO('2026-11-01'),
+        finCorte: fechaISO('2026-11-01'), reportarAntes: fechaISO('2026-11-01'), fechaPago: fechaISO(pago), oficial: true });
+    }
+    await app.crearIngresoFijo({ nombre: 'Salario neto', categoriaId: cat('Salario'), cuentaId: bac.id, monto: 232225, quincena: null });
+    await app.crearIngresoPuntual({ periodoId: 'nov-2', nombre: 'Aguinaldo', categoriaId: cat('Aguinaldo'), cuentaId: bac.id, monto: 469000 });
+    await app.registrarMovimiento({ tipo: 'ingreso', destinoId: bac.id, categoriaId: cat('Salario'), monto: 232225, fecha: '2026-11-30' });
+
+    const r = await app.resumenQuincena();
+    expect([r?.quincena.desde, r?.quincena.hasta]).toEqual(['2026-11-30', '2026-12-14']);
+    const crc = r?.porMoneda[0];
+    expect(crc?.esperado.unidades).toBe(701225);
+    expect(crc?.comparacion.find((c) => c.categoriaId === cat('Aguinaldo'))?.estado).toBe('pendiente');
+    expect(crc?.flujo.sobra.unidades).toBe(232225);
+
+    // La siguiente quincena no tiene "hasta" (el calendario termina) y no lleva el aguinaldo
+    const sig = await app.resumenQuincena('dic-1');
+    expect(sig?.quincena.hasta).toBeNull();
+    expect(sig?.porMoneda[0]?.esperado.unidades).toBe(232225);
+  });
+
+  it('rechaza un ingreso fijo con categoría de gasto y un periodo con fechas desordenadas', async () => {
+    const deps = dependenciasEnMemoria(fechaISO('2026-12-03'));
+    const app = crearCasosDeUso(deps);
+    await app.asegurarCatalogoInicial();
+    const { categorias } = await app.catalogo();
+    const bac = await app.abrirCuenta({ nombre: 'BAC', tipo: 'activo', moneda: 'CRC', saldoApertura: 0 });
+    await expect(app.crearIngresoFijo({ nombre: 'X', categoriaId: categorias.find((c) => c.nombre === 'Luz')!.id,
+      cuentaId: bac.id, monto: 1, quincena: null })).rejects.toMatchObject({ codigo: 'CATEGORIA_INCOHERENTE' });
+
+    await deps.calendario.guardar({ id: 'p', anio: 2026, mes: 12, quincena: 1, inicioCorte: fechaISO('2026-11-14'),
+      finCorte: fechaISO('2026-12-01'), reportarAntes: fechaISO('2026-12-07'), fechaPago: fechaISO('2026-12-15'), oficial: false });
+    await expect(app.actualizarPeriodo('p', { inicioCorte: '2026-11-14', finCorte: '2026-12-01',
+      reportarAntes: '2026-12-20', fechaPago: '2026-12-15', oficial: true })).rejects.toMatchObject({ codigo: 'PERIODO_INVALIDO' });
+  });
+
+  it('agrega periodos nuevos y no acepta dos con la misma fecha de pago', async () => {
+    const app = crearCasosDeUso(dependenciasEnMemoria(fechaISO('2026-12-03')));
+    const datos = { anio: 2027, mes: 6, quincena: 2, inicioCorte: '2027-06-02', finCorte: '2027-06-16',
+      reportarAntes: '2027-06-21', fechaPago: '2027-06-30', oficial: false };
+    const p = await app.agregarPeriodo(datos);
+    expect((await app.calendario()).map((x) => x.id)).toEqual([p.id]);
+    await expect(app.agregarPeriodo({ ...datos, mes: 7, quincena: 1 })).rejects.toMatchObject({ codigo: 'PERIODO_INVALIDO' });
+  });
 });

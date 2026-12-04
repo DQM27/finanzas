@@ -113,6 +113,43 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['categorias']['Insert']>;
         Relationships: [];
       };
+      periodos_pago: {
+        Row: {
+          id: string; usuario_id: string; anio: number; mes: number; quincena: number;
+          inicio_corte: string; fin_corte: string; reportar_antes: string; fecha_pago: string;
+          oficial: boolean; creado_en: string; actualizado_en: string;
+        };
+        Insert: {
+          id?: string; usuario_id?: string; anio: number; mes: number; quincena: number;
+          inicio_corte: string; fin_corte: string; reportar_antes: string; fecha_pago: string; oficial?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['periodos_pago']['Insert']>;
+        Relationships: [];
+      };
+      ingresos_fijos: {
+        Row: {
+          id: string; usuario_id: string; nombre: string; categoria_id: string; cuenta_id: string;
+          monto: number; quincena: number | null; activo: boolean; creado_en: string; actualizado_en: string;
+        };
+        Insert: {
+          id?: string; usuario_id?: string; nombre: string; categoria_id: string; cuenta_id: string;
+          monto: number; quincena?: number | null; activo?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['ingresos_fijos']['Insert']>;
+        Relationships: [];
+      };
+      ingresos_puntuales: {
+        Row: {
+          id: string; usuario_id: string; periodo_id: string; nombre: string; categoria_id: string;
+          cuenta_id: string; monto: number; creado_en: string; actualizado_en: string;
+        };
+        Insert: {
+          id?: string; usuario_id?: string; periodo_id: string; nombre: string; categoria_id: string;
+          cuenta_id: string; monto: number;
+        };
+        Update: Partial<Database['public']['Tables']['ingresos_puntuales']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       saldos_cuentas: {
@@ -152,3 +189,6 @@ export type FilaMovimiento = Database['public']['Tables']['movimientos']['Row'];
 export type FilaSaldo = Database['public']['Views']['saldos_cuentas']['Row'];
 export type FilaGrupo = Database['public']['Tables']['grupos_categoria']['Row'];
 export type FilaCategoria = Database['public']['Tables']['categorias']['Row'];
+export type FilaPeriodo = Database['public']['Tables']['periodos_pago']['Row'];
+export type FilaIngresoFijo = Database['public']['Tables']['ingresos_fijos']['Row'];
+export type FilaIngresoPuntual = Database['public']['Tables']['ingresos_puntuales']['Row'];

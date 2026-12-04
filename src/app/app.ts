@@ -34,12 +34,25 @@ export class App {
   protected readonly colapsado = signal(leerColapsado());
   protected readonly marca = 'FINANZAS'.split('');
 
+  /** Escritorio: todo a la vista en la barra lateral. */
   protected readonly enlaces: Enlace[] = [
     { ruta: '/', texto: 'Inicio', icono: 'inicio' },
+    { ruta: '/quincena', texto: 'Quincena', icono: 'quincena' },
     { ruta: '/movimientos', texto: 'Movimientos', icono: 'movimientos' },
-    { ruta: '/registrar', texto: 'Registrar', icono: 'registrar', destacado: true },
+    { ruta: '/registrar', texto: 'Registrar', icono: 'registrar' },
     { ruta: '/cuentas', texto: 'Cuentas', icono: 'cuentas' },
     { ruta: '/categorias', texto: 'Categorías', icono: 'categorias' },
+    { ruta: '/ingresos-fijos', texto: 'Ingresos fijos', icono: 'fijos' },
+    { ruta: '/calendario', texto: 'Calendario', icono: 'calendario' },
+  ];
+
+  /** Celular: lo de todos los días; el resto vive en "Más". */
+  protected readonly enlacesInferiores: Enlace[] = [
+    { ruta: '/', texto: 'Inicio', icono: 'inicio' },
+    { ruta: '/quincena', texto: 'Quincena', icono: 'quincena' },
+    { ruta: '/registrar', texto: 'Registrar', icono: 'registrar', destacado: true },
+    { ruta: '/movimientos', texto: 'Movimientos', icono: 'movimientos' },
+    { ruta: '/mas', texto: 'Más', icono: 'mas' },
   ];
 
   protected alternarMenu(): void {

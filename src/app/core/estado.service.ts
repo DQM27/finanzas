@@ -3,7 +3,9 @@ import type { Usuario } from '../../application/autenticacion';
 import type { Categoria, Grupo } from '../../domain/categoria';
 import type { Cuenta } from '../../domain/cuenta';
 import { ErrorDominio } from '../../domain/errores';
+import type { IngresoFijo, IngresoPuntual } from '../../domain/ingreso-esperado';
 import type { Movimiento } from '../../domain/movimiento';
+import type { PeriodoPago } from '../../domain/periodo';
 import type { ResumenPeriodo } from '../../domain/resumen';
 import type { ResumenMoneda, SaldoCuenta } from '../../domain/saldo';
 import { AUTENTICACION, CASOS_DE_USO } from './tokens';
@@ -25,6 +27,11 @@ export class EstadoService {
   readonly grupos = signal<Grupo[]>([]);
   readonly categorias = signal<Categoria[]>([]);
   readonly resumenMes = signal<ResumenPeriodo[]>([]);
+  readonly calendario = signal<PeriodoPago[]>([]);
+  readonly ingresosFijos = signal<IngresoFijo[]>([]);
+  readonly ingresosPuntuales = signal<IngresoPuntual[]>([]);
+  /** Sube cada vez que se refrescan los datos: las pantallas que consultan aparte lo escuchan. */
+  readonly version = signal(0);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
@@ -84,11 +91,13 @@ export class EstadoService {
   async refrescar(): Promise<void> {
     this.cargando.set(true);
     try {
-      const [estado, movimientos, catalogo, resumenMes] = await Promise.all([
+      const [estado, movimientos, catalogo, resumenMes, calendario, plan] = await Promise.all([
         this.app.estadoFinanciero(),
         this.app.listarMovimientos(),
         this.app.catalogo(),
         this.app.resumenDelMes(),
+        this.app.calendario(),
+        this.app.planIngresos(),
       ]);
       this.saldos.set(estado.saldos);
       this.resumen.set(estado.resumen);
@@ -96,6 +105,10 @@ export class EstadoService {
       this.grupos.set(catalogo.grupos);
       this.categorias.set(catalogo.categorias);
       this.resumenMes.set(resumenMes);
+      this.calendario.set(calendario);
+      this.ingresosFijos.set(plan.fijos);
+      this.ingresosPuntuales.set(plan.puntuales);
+      this.version.update((v) => v + 1);
       this.error.set(null);
     } catch (e) {
       this.error.set(mensajeDe(e));
@@ -133,6 +146,9 @@ export class EstadoService {
     this.grupos.set([]);
     this.categorias.set([]);
     this.resumenMes.set([]);
+    this.calendario.set([]);
+    this.ingresosFijos.set([]);
+    this.ingresosPuntuales.set([]);
   }
 }
 

@@ -8,7 +8,8 @@ Se construye **módulo por módulo**; cada uno se diseña, se revisa, se prueba 
 |---|---|---|
 | 1 | Cuentas + movimientos | ✅ |
 | 2 | Categorías (grupo → categoría, necesidad/gusto, resumen del mes) | ✅ |
-| 3 | Quincenas + ingresos | — |
+| 3A | Calendario de pagos, quincena de pago a pago, ingresos esperados vs recibidos, flujo | ✅ |
+| 3B | Extras y cálculo del neto (deducciones con vigencia) | — |
 | 4 | Presupuesto por sobres | — |
 | 5 | Deudas (amortización, orden de abono) | — |
 | 6 | Metas y fondo de emergencia | — |
@@ -34,6 +35,13 @@ Se construye **módulo por módulo**; cada uno se diseña, se revisa, se prueba 
 | Ingreso | — | activo |
 | Gasto | activo o deuda (compra financiada) | — |
 | Transferencia | cualquiera | cualquiera distinta (si cambia la moneda, se indica el monto recibido) |
+
+### Quincenas (3A)
+
+- La quincena de **gasto** va de un pago al día anterior del siguiente (no del 1 al 15).
+- El calendario (cortes, reportar antes de, pago; oficial o estimado) es configuración editable.
+- **Plan ≠ realidad:** ingresos esperados (fijos por quincena y puntuales) se comparan **por categoría** con los ingresos registrados.
+- **Flujo de caja:** recibido + préstamos recibidos − gastado − pagado a deudas = sobra. Las compras a crédito se muestran aparte: son gasto pero no salen de la cuenta.
 
 ### Categorías
 

@@ -26,7 +26,10 @@ export type CodigoError =
   | 'CATEGORIA_INCOHERENTE'
   | 'CATEGORIA_ARCHIVADA'
   | 'NATURALEZA_REQUERIDA'
-  | 'GRUPO_CON_CATEGORIAS';
+  | 'GRUPO_CON_CATEGORIAS'
+  | 'PERIODO_INVALIDO'
+  | 'PERIODO_NO_ENCONTRADO'
+  | 'INGRESO_ESPERADO_NO_ENCONTRADO';
 
 export class ErrorDominio extends Error {
   override readonly name = 'ErrorDominio';

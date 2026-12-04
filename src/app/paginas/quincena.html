@@ -1,0 +1,111 @@
+@if (!cargado()) {
+  <p class="tenue">Cargando…</p>
+} @else if (!resumen()) {
+  <app-tarjeta titulo="Quincena">
+    <p class="tenue">El calendario de pagos no cubre esta fecha.</p>
+    <button appBoton routerLink="/calendario">Ver calendario</button>
+  </app-tarjeta>
+} @else {
+  @let r = resumen()!;
+  @let q = r.quincena;
+
+  <header class="cabecera">
+    <button type="button" class="flecha" [disabled]="!q.anterior" (click)="ir(q.anterior?.id)" aria-label="Quincena anterior">
+      <app-icono nombre="anterior" />
+    </button>
+    <div class="titulo">
+      <h1>{{ nombrePeriodo(q.periodo) }}</h1>
+      <p>
+        {{ f(q.desde) }} → {{ q.hasta ? f(q.hasta) : 'sin siguiente pago en el calendario' }}
+        <span class="chip" [class.estimado]="!q.periodo.oficial">{{ q.periodo.oficial ? 'Oficial' : 'Estimado' }}</span>
+      </p>
+      <p class="corte">Corte {{ f(q.periodo.inicioCorte) }} – {{ f(q.periodo.finCorte) }} · reportar antes del {{ f(q.periodo.reportarAntes) }}</p>
+    </div>
+    <button type="button" class="flecha" [disabled]="!q.siguiente" (click)="ir(q.siguiente?.id)" aria-label="Quincena siguiente">
+      <app-icono nombre="siguiente" />
+    </button>
+  </header>
+
+  @if (periodoId()) {
+    <button type="button" class="volver" (click)="periodoId.set(null)">Volver a la quincena actual</button>
+  }
+
+  <div class="columnas">
+    @for (m of r.porMoneda; track m.moneda) {
+      <app-tarjeta [titulo]="'Ingresos' + (m.moneda === 'USD' ? ' · dólares' : '')">
+        @if (m.comparacion.length) {
+          <ul class="comparacion">
+            @for (c of m.comparacion; track c.categoriaId) {
+              <li>
+                <div class="fila">
+                  <span class="nombre">{{ nombreCategoria(c.categoriaId) }}</span>
+                  <span class="estado {{ c.estado }}">{{ estadoTexto[c.estado] }}</span>
+                </div>
+                @if (c.lineas.length) {
+                  <small class="lineas">
+                    @for (l of c.lineas; track l.id; let ultimo = $last) {
+                      {{ l.nombre }}{{ l.origen === 'puntual' ? ' (solo esta)' : '' }}{{ ultimo ? '' : ' · ' }}
+                    }
+                  </small>
+                }
+                <div class="cifras">
+                  <span>Esperado <app-monto [dinero]="c.esperado" /></span>
+                  <span>Recibido <app-monto [dinero]="c.recibido" [fuerte]="true" [tono]="c.recibido.centimos ? 'positivo' : 'neutro'" /></span>
+                </div>
+                @if (c.diferencia.esNegativo()) {
+                  <small class="falta">Falta <app-monto [dinero]="c.diferencia" tamano="pequeno" /></small>
+                }
+              </li>
+            }
+          </ul>
+          <div class="total">
+            <span>Esperado total</span><app-monto [dinero]="m.esperado" [fuerte]="true" />
+          </div>
+        } @else {
+          <p class="tenue">No hay ingresos esperados ni recibidos.</p>
+        }
+      </app-tarjeta>
+
+      <app-tarjeta [titulo]="'Flujo de la quincena' + (m.moneda === 'USD' ? ' · dólares' : '')">
+        <dl class="flujo">
+          <div><dt>Recibido</dt><dd><app-monto [dinero]="m.flujo.recibido" tono="positivo" /></dd></div>
+          @if (m.flujo.prestamosRecibidos.centimos) {
+            <div><dt>Préstamos recibidos</dt><dd><app-monto [dinero]="m.flujo.prestamosRecibidos" /></dd></div>
+          }
+          <div><dt>− Gastado</dt><dd><app-monto [dinero]="m.flujo.gastado" /></dd></div>
+          <div><dt>− Pagado a deudas</dt><dd><app-monto [dinero]="m.flujo.pagadoADeudas" /></dd></div>
+          <div class="sobra"><dt>Sobra</dt><dd><app-monto [dinero]="m.flujo.sobra" tamano="grande" /></dd></div>
+        </dl>
+        @if (m.flujo.comprasACredito.centimos) {
+          <p class="nota">Además compraste <app-monto [dinero]="m.flujo.comprasACredito" tamano="pequeno" /> a crédito: no salió de tu cuenta, pero aumentó una deuda.</p>
+        }
+      </app-tarjeta>
+    } @empty {
+      <app-tarjeta titulo="Ingresos">
+        <p class="tenue">Todavía no hay ingresos esperados. Empieza por tus ingresos fijos (salario, aportes).</p>
+        <button appBoton routerLink="/ingresos-fijos">Configurar ingresos fijos</button>
+      </app-tarjeta>
+    }
+  </div>
+
+  <app-tarjeta titulo="Solo en esta quincena" class="puntuales">
+    <button tarjetaAcciones appBoton [variante]="agregando() ? 'secundario' : 'primario'" (click)="agregando.set(!agregando())">
+      {{ agregando() ? 'Cancelar' : '+ Agregar' }}
+    </button>
+    @if (agregando()) {
+      <div class="form"><app-form-ingreso-esperado prefijo="pun" textoBoton="Agregar a esta quincena" ejemplo="Ej. Aguinaldo" (guardar)="agregarPuntual($event)" /></div>
+    }
+    <ul class="lista">
+      @for (p of puntuales(); track p.id) {
+        <li>
+          <div><span>{{ p.nombre }}</span><small>{{ nombreCategoria(p.categoriaId) }} · {{ nombreCuenta(p.cuentaId) }}</small></div>
+          <app-monto [dinero]="p.monto" [fuerte]="true" />
+          <button appBoton variante="fantasma" (click)="eliminarPuntual(p.id, p.nombre)">Quitar</button>
+        </li>
+      } @empty {
+        <li class="tenue">Nada extra esperado (aguinaldo, un aporte especial…).</li>
+      }
+    </ul>
+    <a class="enlace" routerLink="/ingresos-fijos">Editar ingresos fijos →</a>
+  </app-tarjeta>
+}

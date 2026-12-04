@@ -56,7 +56,7 @@
 
     <!-- Celular: barra inferior -->
     <nav class="inferior" aria-label="Principal">
-      @for (e of enlaces; track e.ruta) {
+      @for (e of enlacesInferiores; track e.ruta) {
         <a [routerLink]="e.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: e.ruta === '/' }"
            [class.destacado]="e.destacado">
           {{ e.destacado ? '+' : e.texto }}
