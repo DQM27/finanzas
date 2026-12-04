@@ -1,0 +1,13 @@
+// Despliegue en Cloudflare Workers (solo archivos estáticos: la app no tiene servidor propio).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "finanzas",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/finanzas/browser",
+    // Rutas como /cuentas las resuelve Angular: se sirve index.html
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "finanzas.megabrisas.com", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

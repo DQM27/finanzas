@@ -82,3 +82,11 @@ npm start            # contra Supabase (requiere iniciar sesión con Google)
 npm run start:demo   # datos ficticios en memoria, sin red
 npm run check        # tipos + tests del núcleo + tests de componentes + build
 ```
+
+## Despliegue (Cloudflare Workers)
+
+- `wrangler.jsonc`: sirve `dist/finanzas/browser` como archivos estáticos en `finanzas.megabrisas.com`; toda ruta desconocida devuelve `index.html` (la resuelve Angular).
+- `public/_headers`: CSP estricta (sin scripts en línea; conexiones solo a Supabase), HSTS, anti-iframe y caché correcta del service worker.
+- El *inline critical CSS* de Angular está desactivado en producción porque mete un script en línea que la CSP bloquearía.
+- Cloudflare compila y publica en cada push a `main` (Workers Builds): build `npm run build`, deploy `npx wrangler deploy`.
+- Supabase → Auth → URL Configuration: Site URL `https://finanzas.megabrisas.com`; redirects `https://finanzas.megabrisas.com/**` y `http://localhost:4200/**`.
