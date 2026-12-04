@@ -1,0 +1,26 @@
+import type { Routes } from '@angular/router';
+import { conSesion, sinSesion } from './core/guards';
+
+/** Cada pantalla se carga solo cuando se visita (lazy loading). */
+export const routes: Routes = [
+  {
+    path: 'entrar',
+    canActivate: [sinSesion],
+    title: 'Entrar · Finanzas',
+    loadComponent: () => import('./paginas/entrar').then((m) => m.Entrar),
+  },
+  {
+    path: '',
+    canActivate: [conSesion],
+    children: [
+      { path: '', title: 'Finanzas', loadComponent: () => import('./paginas/inicio').then((m) => m.Inicio) },
+      { path: 'movimientos', title: 'Movimientos · Finanzas',
+        loadComponent: () => import('./paginas/movimientos').then((m) => m.Movimientos) },
+      { path: 'registrar', title: 'Registrar · Finanzas',
+        loadComponent: () => import('./paginas/registrar').then((m) => m.Registrar) },
+      { path: 'cuentas', title: 'Cuentas · Finanzas',
+        loadComponent: () => import('./paginas/cuentas').then((m) => m.Cuentas) },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

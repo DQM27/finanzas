@@ -1,0 +1,38 @@
+<app-tarjeta titulo="Movimientos">
+  <div class="filtros">
+    <app-campo etiqueta="Cuenta" para="f-cuenta">
+      <select id="f-cuenta" [value]="cuentaFiltro()" (change)="alFiltrar($event)">
+        <option value="">Todas</option>
+        @for (c of estado.cuentas(); track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </app-campo>
+  </div>
+
+  @if (pantalla.esEscritorio()) {
+    <app-tabla-financiera [columnas]="columnas" [filas]="filas()" agruparPor="fecha"
+                          [encabezadoGrupo]="encabezadoGrupo" [acciones]="acciones"
+                          vacio="No hay movimientos" />
+  } @else {
+    @for (g of porFecha(); track g.fecha) {
+      <h3>{{ formatearFecha(g.fecha) }}</h3>
+      <ul>
+        @for (f of g.filas; track f.id) {
+          <li>
+            <div class="detalle">
+              <strong>{{ f.descripcion || f.tipoTexto }}</strong>
+              <small>{{ f.tipoTexto }} · {{ f.cuentas }}</small>
+            </div>
+            <div class="derecha">
+              <span class="monto" [class.deuda]="f.monto < 0" [class.positivo]="f.tipo === 'ingreso'">{{ montoTexto(f) }}</span>
+              <button appBoton variante="fantasma" (click)="borrar(f)">Borrar</button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @empty {
+      <p class="tenue">No hay movimientos.</p>
+    }
+  }
+</app-tarjeta>

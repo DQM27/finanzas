@@ -1,0 +1,50 @@
+@if (estado.usuario() === undefined) {
+  <div class="cargando">Cargando…</div>
+} @else if (estado.usuario()) {
+  <div class="marco">
+    <aside class="lateral">
+      <div class="marca">Finanzas</div>
+      <nav aria-label="Principal">
+        @for (e of enlaces; track e.ruta) {
+          <a [routerLink]="e.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: e.ruta === '/' }">
+            {{ e.texto }}
+          </a>
+        }
+      </nav>
+      <div class="usuario">
+        <span>{{ estado.usuario()?.correo }}</span>
+        <button type="button" (click)="salir()">Salir</button>
+      </div>
+    </aside>
+
+    <main class="contenido">
+      <header class="superior">
+        <span class="marca">Finanzas</span>
+        <button type="button" class="salir" (click)="salir()">Salir</button>
+      </header>
+
+      <div class="mensajes">
+        @if (estado.error(); as error) {
+          <app-aviso tipo="error" [mensaje]="error" [cerrable]="true" (cerrar)="estado.error.set(null)" />
+        }
+        @if (estado.aviso(); as aviso) {
+          <app-aviso tipo="exito" [mensaje]="aviso" />
+        }
+      </div>
+
+      <router-outlet />
+    </main>
+
+    <nav class="inferior" aria-label="Principal">
+      @for (e of enlaces; track e.ruta) {
+        <a [routerLink]="e.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: e.ruta === '/' }"
+           [class.destacado]="e.destacado">
+          {{ e.destacado ? '+' : e.texto }}
+          @if (e.destacado) { <span class="oculto">{{ e.texto }}</span> }
+        </a>
+      }
+    </nav>
+  </div>
+} @else {
+  <router-outlet />
+}

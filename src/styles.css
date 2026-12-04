@@ -1,0 +1,38 @@
+/*
+ * Tema sobrio: grises neutros, un solo acento y rojo solo para lo que se debe.
+ * Todos los colores se definen aquí; los componentes solo usan variables.
+ */
+:root {
+  --fondo: #0e1013;
+  --superficie: #16191d;
+  --superficie-2: #1d2126;
+  --borde: #262b31;
+  --borde-fuerte: #343a42;
+  --texto: #e6e8eb;
+  --texto-tenue: #8b939d;
+  --acento: #4fa887;
+  --acento-hover: #5bb895;
+  --sobre-acento: #0b1410;
+  --deuda: #e5646a;
+  --radio: 6px;
+  --radio-grande: 8px;
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+strong { font-weight: 600; }
+
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

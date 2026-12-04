@@ -1,0 +1,75 @@
+<app-tarjeta titulo="Cuentas">
+  <button tarjetaAcciones appBoton [variante]="abriendo() ? 'secundario' : 'primario'" (click)="alternar()">
+    {{ abriendo() ? 'Cancelar' : '+ Abrir cuenta' }}
+  </button>
+
+  @if (abriendo()) {
+    <form class="formulario" [formGroup]="form" (ngSubmit)="abrir()">
+      <div class="segmentos" role="radiogroup" aria-label="Tipo de cuenta">
+        <button type="button" role="radio" [attr.aria-checked]="tipo() === 'activo'"
+                [class.activo]="tipo() === 'activo'" (click)="elegirTipo('activo')">Donde tengo dinero</button>
+        <button type="button" role="radio" [attr.aria-checked]="tipo() === 'deuda'"
+                [class.activo]="tipo() === 'deuda'" (click)="elegirTipo('deuda')">Una deuda</button>
+      </div>
+
+      <app-campo etiqueta="Nombre" para="c-nombre">
+        <input id="c-nombre" formControlName="nombre" maxlength="60"
+               [placeholder]="tipo() === 'activo' ? 'BAC' : 'Instacredit'" />
+      </app-campo>
+
+      @if (tipo() === 'deuda') {
+        <app-campo etiqueta="¿A quién le debes?" para="c-acreedor">
+          <input id="c-acreedor" formControlName="acreedor" maxlength="60" placeholder="Instacredit, un amigo, la agencia…" />
+        </app-campo>
+      }
+
+      <app-campo etiqueta="Moneda" para="c-moneda">
+        <select id="c-moneda" formControlName="moneda">
+          <option value="CRC">Colones (₡)</option>
+          <option value="USD">Dólares ($)</option>
+        </select>
+      </app-campo>
+
+      <app-campo-monto id="c-saldo" formControlName="saldo" [moneda]="moneda()" [permitirCero]="true"
+                       [etiqueta]="tipo() === 'activo' ? 'Saldo que tienes hoy' : 'Lo que debes hoy'" />
+
+      <app-campo etiqueta="Fecha de apertura" para="c-fecha" ayuda="Desde esta fecha se registran los movimientos.">
+        <input id="c-fecha" type="date" formControlName="fecha" />
+      </app-campo>
+
+      <button appBoton type="submit" [ancho]="true" [disabled]="!valido()">Abrir cuenta</button>
+    </form>
+  }
+
+  @if (pantalla.esEscritorio()) {
+    <app-tabla-financiera [columnas]="columnas" [filas]="filas()" agruparPor="grupo"
+                          [acciones]="acciones" vacio="Todavía no hay cuentas" />
+  } @else {
+    @for (grupo of [{ titulo: 'Mis cuentas', lista: activos() }, { titulo: 'Deudas', lista: deudas() }]; track grupo.titulo) {
+      @if (grupo.lista.length) {
+        <h3>{{ grupo.titulo }}</h3>
+        <ul>
+          @for (s of grupo.lista; track s.cuenta.id) {
+            <li [class.archivada]="s.cuenta.archivada">
+              <div>
+                <strong>{{ s.cuenta.nombre }}</strong>
+                <small>
+                  {{ s.cuenta.acreedor ? s.cuenta.acreedor + ' · ' : '' }}desde {{ formatearFecha(s.cuenta.fechaApertura) }}{{ s.cuenta.archivada ? ' · archivada' : '' }}
+                </small>
+              </div>
+              <div class="derecha">
+                <app-monto [dinero]="s.saldo" [tono]="s.cuenta.tipo === 'deuda' ? 'deuda' : 'auto'" [fuerte]="true" />
+                @if (!s.cuenta.archivada) {
+                  <button appBoton variante="fantasma" (click)="archivar(s.cuenta.id, s.cuenta.nombre)">Archivar</button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+    @if (!estado.saldos().length && !abriendo()) {
+      <p class="tenue">Todavía no hay cuentas.</p>
+    }
+  }
+</app-tarjeta>

@@ -1,0 +1,12 @@
+/*
+ * Núcleo hexagonal + sus tests. No depende de Angular: se revisa y se
+ * prueba por separado con `npm run test:nucleo`.
+ */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["src/domain", "src/application", "src/adapters", "tests"]
+}

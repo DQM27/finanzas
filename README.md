@@ -1,12 +1,12 @@
 # Finanzas
 
-Sistema de finanzas personales: PWA (móvil y escritorio) sobre Supabase, desplegada en Cloudflare en `finanzas.megabrisas.com`.
+Sistema de finanzas personales: PWA (móvil y escritorio) en **Angular 22 + TypeScript 6.0** sobre Supabase, desplegada en Cloudflare en `finanzas.megabrisas.com`.
 
 Se construye **módulo por módulo**; cada uno se diseña, se revisa, se prueba y luego se pasa al siguiente.
 
 | # | Módulo | Estado |
 |---|---|---|
-| 1 | Cuentas + movimientos | ✅ DB, dominio, adaptadores, tests · ⏳ pantallas |
+| 1 | Cuentas + movimientos | ✅ DB, dominio, adaptadores, pantallas, tests · ⏳ despliegue |
 | 2 | Categorías | — |
 | 3 | Quincenas + ingresos | — |
 | 4 | Presupuesto por sobres | — |
@@ -39,15 +39,28 @@ Se construye **módulo por módulo**; cada uno se diseña, se revisa, se prueba 
 
 ```
 src/
-├─ domain/         Reglas puras. Sin Supabase, sin UI, sin fechas del sistema.
+├─ domain/         Reglas puras. Sin Supabase, sin Angular, sin fechas del sistema.
 ├─ application/    Puertos (interfaces) y casos de uso.
 ├─ adapters/
-│   ├─ memoria/    Implementación en memoria (tests, desarrollo sin red)
+│   ├─ memoria/    Implementación en memoria (tests y modo demo)
 │   └─ supabase/   Implementación real contra la base de datos
-└─ ui/             (próximo) Pantallas móvil y escritorio
+├─ app/            Angular (adaptador de entrada)
+│   ├─ core/       Tokens de inyección (puertos), raíz de composición, estado, guards
+│   ├─ compartido/ Componentes base: TablaFinanciera, Monto, CampoMonto, SelectorCuenta…
+│   └─ paginas/    Entrar, Inicio, Movimientos, Registrar, Cuentas
+└─ environments/   supabase (producción) / memoria (demo)
 supabase/migrations/   Esquema versionado
-tests/                 Dominio, casos de uso y mapeo
+tests/                 Núcleo: dominio, casos de uso, mapeo y formato (Vitest, sin Angular)
 ```
+
+### Angular sobre el hexágono
+
+- Cada puerto es un `InjectionToken` (`core/tokens.ts`). `provideFinanzas()` (`core/proveedores.ts`) es la **única** pieza que conoce los adaptadores concretos.
+- Las pantallas solo hablan con `EstadoService`, que llama a los casos de uso. Nunca a Supabase.
+- **Composición:** las pantallas usan componentes base. `TablaFinanciera` encapsula Tabulator; ninguna pantalla lo importa. Los totales se suman en céntimos exactos y por moneda.
+- Celular: listas compactas y navegación inferior. Escritorio (≥ 900 px): barra lateral y tablas con grupos y totales.
+- Componentes *standalone*, *signals*, sin Zone.js, `OnPush`, plantillas estrictas, formularios tipados, carga diferida por pantalla.
+- **TypeScript 7:** Angular 22 exige TS 6.0. Cuando Angular lo soporte, se actualiza con `ng update`.
 
 - **Escrituras** pasan por el dominio (`crearMovimiento` valida todo).
 - **Lecturas de saldos** usan la vista SQL `saldos_cuentas` a través del puerto `ConsultaSaldos`.
@@ -65,6 +78,7 @@ Proyecto Supabase `control-acceso-staging` (reutilizado; el historial de migraci
 
 ```bash
 npm install
-npm run check     # tipos + tests
-npm run test:watch
+npm start            # contra Supabase (requiere iniciar sesión con Google)
+npm run start:demo   # datos ficticios en memoria, sin red
+npm run check        # tipos + tests del núcleo + tests de componentes + build
 ```

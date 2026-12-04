@@ -1,0 +1,96 @@
+/* Tema sobrio para Tabulator. Todo bajo .tf para no filtrarse al resto. */
+.tf {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+.tf.tabulator {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  font-size: 0.88rem;
+  color: var(--texto);
+}
+.tf .tabulator-header {
+  background: var(--superficie);
+  border-bottom: 2px solid var(--borde-fuerte);
+  color: var(--texto-tenue);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.tf .tabulator-header .tabulator-col {
+  background: transparent;
+  border-right: none;
+}
+.tf .tabulator-header .tabulator-col:hover { background: var(--superficie-2); }
+.tf .tabulator-tableholder { background: var(--superficie); }
+.tf .tabulator-row,
+.tf .tabulator-row.tabulator-row-even {
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+  color: var(--texto);
+}
+.tf .tabulator-row:hover { background: var(--superficie-2); }
+.tf .tabulator-row .tabulator-cell {
+  border-right: none;
+  padding: 0.6rem 0.75rem;
+}
+.tf .tabulator-row .tabulator-responsive-collapse {
+  border: none;
+  color: var(--texto-tenue);
+  font-size: 0.82rem;
+}
+.tf .tabulator-group {
+  background: var(--fondo);
+  color: var(--texto-tenue);
+  border-top: 2px solid var(--borde-fuerte);
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.5rem 0.75rem;
+}
+.tf .tabulator-group:hover { background: var(--fondo); }
+.tf .tabulator-group .tabulator-arrow { border-left-color: var(--texto-tenue); }
+.tf .tabulator-calcs-holder {
+  background: var(--superficie-2);
+  border-top: 2px solid var(--borde-fuerte);
+}
+.tf .tabulator-calcs-holder .tabulator-row,
+.tf .tabulator-row.tabulator-calcs,
+.tf .tabulator-row.tabulator-calcs .tabulator-cell {
+  background: var(--superficie-2) !important;
+  color: var(--texto);
+}
+.tf .tabulator-row.tabulator-calcs { border-top: 1px solid var(--borde-fuerte); }
+.tf .tabulator-placeholder .tabulator-placeholder-contents {
+  color: var(--texto-tenue);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.tf .tabulator-footer { display: none; }
+.tf-monto { font-variant-numeric: tabular-nums; }
+.tf-deuda { color: var(--deuda); }
+.tf-positivo { color: var(--acento); }
+.tf-cantidad {
+  margin-left: 0.5rem;
+  color: var(--texto-tenue);
+  font-weight: 400;
+}
+.tf-accion {
+  background: none;
+  border: 1px solid var(--borde-fuerte);
+  color: var(--texto-tenue);
+  border-radius: 4px;
+  padding: 0.2rem 0.55rem;
+  margin-left: 0.3rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tf-accion:hover { color: var(--texto); }
+.tf-peligro:hover { color: var(--deuda); border-color: var(--deuda); }

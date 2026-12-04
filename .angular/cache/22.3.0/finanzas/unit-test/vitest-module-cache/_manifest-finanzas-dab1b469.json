@@ -1,0 +1,23 @@
+{
+  "name": "finanzas",
+  "root": "/home/claude/finanzas",
+  "modules": {
+    "client": {
+      "/init-compiler.js": "3c8b066f2ce1d77494e1e98c1fdde55972ff72b8",
+      "/init-testbed.js": "46f21a71f9b2c12e2a1c78ee0d449b8900e2ca6b",
+      "/chunk-RSTWSNOR.js": "025215dbd257fcf3046c54bed9595b73e75a283a",
+      "/vitest-mock-patch.js": "b6a89cf1a5c264ae77a3e8761a4eb1053e2731af",
+      "/src/app/compartido/componentes.spec.ts": "8e02c7dc90052a5de987fc87836199c6bf0e790b"
+    }
+  },
+  "externalized": {
+    "client": {
+      "/node_modules/@angular/compiler/fesm2022/compiler.mjs": "/home/claude/finanzas/node_modules/@angular/compiler/fesm2022/compiler.mjs",
+      "/node_modules/@angular/core/fesm2022/core.mjs": "/home/claude/finanzas/node_modules/@angular/core/fesm2022/core.mjs",
+      "/node_modules/@angular/core/fesm2022/testing.mjs": "/home/claude/finanzas/node_modules/@angular/core/fesm2022/testing.mjs",
+      "/node_modules/@angular/platform-browser/fesm2022/testing.mjs": "/home/claude/finanzas/node_modules/@angular/platform-browser/fesm2022/testing.mjs",
+      "/node_modules/@angular/common/fesm2022/common.mjs": "/home/claude/finanzas/node_modules/@angular/common/fesm2022/common.mjs",
+      "/node_modules/tabulator-tables/dist/js/tabulator_esm.mjs": "/home/claude/finanzas/node_modules/tabulator-tables/dist/js/tabulator_esm.mjs"
+    }
+  }
+}

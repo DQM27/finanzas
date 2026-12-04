@@ -3,22 +3,43 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Finanzas personales: PWA con arquitectura hexagonal sobre Supabase",
+  "description": "Finanzas personales: PWA Angular con arquitectura hexagonal sobre Supabase",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "ng": "ng",
+    "start": "ng serve",
+    "start:demo": "ng serve --configuration demo",
+    "build": "ng build",
+    "test:nucleo": "vitest run",
+    "test:ui": "ng test --watch=false",
+    "test": "npm run test:nucleo && npm run test:ui",
+    "typecheck": "tsc -p tsconfig.dominio.json && tsc -p tsconfig.app.json --noEmit",
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
+    "@angular/common": "^22.3.2",
+    "@angular/compiler": "^22.3.2",
+    "@angular/core": "^22.3.2",
+    "@angular/forms": "^22.3.2",
+    "@angular/platform-browser": "^22.3.2",
+    "@angular/router": "^22.3.2",
+    "@angular/service-worker": "^22.3.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "rxjs": "~7.8.0",
+    "tabulator-tables": "^6.7.1",
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.2",
     "@types/node": "^22.20.7",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.7"
+    "@types/tabulator-tables": "^6.3.6",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.2"
   }
 }

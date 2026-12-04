@@ -1,0 +1,45 @@
+<app-tarjeta titulo="Registrar movimiento">
+  @if (!estado.cuentasActivas().length) {
+    <p class="tenue">Primero abre una cuenta.</p>
+    <button appBoton routerLink="/cuentas">Ir a cuentas</button>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <div class="segmentos" role="radiogroup" aria-label="Tipo de movimiento">
+        @for (t of tipos; track t.valor) {
+          <button type="button" role="radio" [attr.aria-checked]="tipo() === t.valor"
+                  [class.activo]="tipo() === t.valor" (click)="elegirTipo(t.valor)">{{ t.texto }}</button>
+        }
+      </div>
+      <p class="ayuda">{{ ayuda() }}</p>
+
+      @if (tipo() !== 'ingreso') {
+        <app-selector-cuenta id="m-origen" formControlName="origenId"
+          [etiqueta]="tipo() === 'gasto' ? 'Sale de' : 'Desde'" [cuentas]="estado.cuentasActivas()" />
+      }
+      @if (tipo() !== 'gasto') {
+        <app-selector-cuenta id="m-destino" formControlName="destinoId"
+          [etiqueta]="tipo() === 'ingreso' ? 'Entra a' : 'Hacia'"
+          [cuentas]="cuentasDestino()" [excluir]="tipo() === 'transferencia' ? form.controls.origenId.value : ''" />
+      }
+
+      <app-campo-monto id="m-monto" formControlName="monto" [moneda]="moneda()"
+        [etiqueta]="cambioDeMoneda() ? 'Monto enviado' : 'Monto'" />
+
+      @if (cambioDeMoneda()) {
+        <app-campo-monto id="m-monto-destino" formControlName="montoDestino" [moneda]="destino()!.moneda"
+          etiqueta="Monto recibido" />
+      }
+
+      <div class="fila">
+        <app-campo etiqueta="Fecha" para="m-fecha">
+          <input id="m-fecha" type="date" formControlName="fecha" />
+        </app-campo>
+        <app-campo etiqueta="Nota" para="m-desc">
+          <input id="m-desc" formControlName="descripcion" maxlength="200" placeholder="Opcional" />
+        </app-campo>
+      </div>
+
+      <button appBoton type="submit" [ancho]="true" [disabled]="!valido()">Guardar</button>
+    </form>
+  }
+</app-tarjeta>

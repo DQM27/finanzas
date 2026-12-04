@@ -1,0 +1,27 @@
+:host { display: block; max-width: 560px; }
+form { display: grid; gap: 1rem; }
+.segmentos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+.segmentos button {
+  background: transparent;
+  color: var(--texto-tenue);
+  border: none;
+  padding: 0.7rem 0.3rem;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.segmentos button + button { border-left: 1px solid var(--borde-fuerte); }
+.segmentos button.activo { background: var(--superficie-2); color: var(--texto); box-shadow: inset 0 -2px 0 var(--acento); }
+.ayuda { margin: -0.4rem 0 0; color: var(--texto-tenue); font-size: 0.82rem; line-height: 1.45; }
+.fila { display: grid; gap: 1rem; }
+@media (min-width: 520px) { .fila { grid-template-columns: 1fr 1.4fr; } }
+.tenue { color: var(--texto-tenue); }
