@@ -132,4 +132,12 @@ describe('casos de uso · escenario de diciembre', () => {
     expect(crc?.porGrupo.map((g) => g.grupo.nombre)).toEqual(['Alimentación', 'Personal']);
     expect(crc?.porNaturaleza.gusto.unidades).toBe(5000);
   });
+
+  it('dos arranques simultáneos no duplican ni dejan el catálogo a medias', async () => {
+    const nueva = crearCasosDeUso(dependenciasEnMemoria(fechaISO('2026-12-03')));
+    const resultados = await Promise.all([nueva.asegurarCatalogoInicial(), nueva.asegurarCatalogoInicial()]);
+    expect(resultados.filter(Boolean)).toHaveLength(1);
+    const { grupos, categorias } = await nueva.catalogo();
+    expect([grupos.length, categorias.length]).toEqual([7, 17]);
+  });
 });

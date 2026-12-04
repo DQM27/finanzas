@@ -3,6 +3,8 @@
  * Generados con Supabase (`generate_typescript_types`) y recortados a lo que
  * usa la app. Regenerar después de cada migración que cambie columnas.
  */
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
 export type Database = {
   __InternalSupabase: { PostgrestVersion: '14.17' };
   public: {
@@ -131,7 +133,9 @@ export type Database = {
         Relationships: [];
       };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      crear_catalogo_inicial: { Args: { p_grupos: Json }; Returns: boolean };
+    };
     Enums: {
       moneda: 'CRC' | 'USD';
       tipo_cuenta: 'activo' | 'deuda';

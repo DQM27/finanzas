@@ -86,6 +86,17 @@ export class AlmacenMemoria {
       if (duplicada) throw new ErrorDominio('NOMBRE_DUPLICADO', `Ya existe la categoría ${categoria.nombre} en ese grupo`);
       this.categorias.set(categoria.id, categoria);
     },
+
+    crearCatalogoInicial: async (grupos, categorias) => {
+      if (this.grupos.size > 0) return false;
+      const ids = new Set(grupos.map((g) => g.id));
+      if (categorias.some((c) => !ids.has(c.grupoId))) {
+        throw new ErrorDominio('CATEGORIA_NO_ENCONTRADA', 'Categoría con grupo inexistente');
+      }
+      grupos.forEach((g) => this.grupos.set(g.id, g));
+      categorias.forEach((c) => this.categorias.set(c.id, c));
+      return true;
+    },
   };
 
   readonly consultaSaldos: ConsultaSaldos = {

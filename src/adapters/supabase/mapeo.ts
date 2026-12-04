@@ -132,3 +132,13 @@ export function categoriaAFila(c: Categoria): Database['public']['Tables']['cate
     id: c.id, grupo_id: c.grupoId, nombre: c.nombre, naturaleza: c.naturaleza, orden: c.orden, archivada: c.archivada,
   };
 }
+
+/** Formato que espera la función atómica `crear_catalogo_inicial`. */
+export function catalogoAJson(grupos: readonly Grupo[], categorias: readonly Categoria[]) {
+  return grupos.map((g) => ({
+    id: g.id, nombre: g.nombre, tipo: g.tipo, orden: g.orden,
+    categorias: categorias
+      .filter((c) => c.grupoId === g.id)
+      .map((c) => ({ id: c.id, nombre: c.nombre, naturaleza: c.naturaleza, orden: c.orden })),
+  }));
+}

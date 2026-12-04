@@ -47,6 +47,12 @@ export interface CatalogoRepositorio {
   /** Crea o actualiza. Lanza ErrorDominio('NOMBRE_DUPLICADO') si el nombre ya existe. */
   guardarGrupo(grupo: Grupo): Promise<void>;
   guardarCategoria(categoria: Categoria): Promise<void>;
+  /**
+   * Crea grupos y categorías iniciales en UNA operación atómica (todo o
+   * nada), solo si la persona todavía no tiene grupos. Devuelve true si los
+   * creó. Seguro ante llamadas simultáneas.
+   */
+  crearCatalogoInicial(grupos: readonly Grupo[], categorias: readonly Categoria[]): Promise<boolean>;
 }
 
 export interface Reloj {

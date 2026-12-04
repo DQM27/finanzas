@@ -11,7 +11,7 @@ import { ErrorInfraestructura } from '../../domain/errores';
 import { hoyEnCostaRica } from '../../domain/fecha';
 import { traducirError } from './errores';
 import {
-  categoriaAFila, cuentaAFila, filaACategoria, filaACuenta, filaAGrupo, filaAMovimiento, filaASaldo, grupoAFila,
+  catalogoAJson, categoriaAFila, cuentaAFila, filaACategoria, filaACuenta, filaAGrupo, filaAMovimiento, filaASaldo, grupoAFila,
   movimientoAFila,
 } from './mapeo';
 import type { Database } from './tipos-db';
@@ -131,6 +131,14 @@ export function catalogoSupabase(db: ClienteSupabase): CatalogoRepositorio {
     async guardarCategoria(categoria) {
       const { error } = await db.from('categorias').upsert(categoriaAFila(categoria), { onConflict: 'id' });
       if (error) throw traducirError(error, 'guardar la categoría');
+    },
+
+    async crearCatalogoInicial(grupos, categorias) {
+      const { data, error } = await db.rpc('crear_catalogo_inicial', {
+        p_grupos: catalogoAJson(grupos, categorias),
+      });
+      if (error) throw traducirError(error, 'crear el catálogo inicial');
+      return data;
     },
   };
 }

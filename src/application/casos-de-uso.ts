@@ -112,19 +112,23 @@ export function crearCasosDeUso(deps: Dependencias) {
     // ---------------- Categorías
     catalogo,
 
-    /** Si la persona todavía no tiene grupos, crea el catálogo inicial. Devuelve true si lo creó. */
+    /**
+     * Si la persona todavía no tiene grupos, crea el catálogo inicial.
+     * Todo se valida con el dominio y se guarda en una sola operación
+     * atómica: nunca queda a medias. Devuelve true si lo creó.
+     */
     async asegurarCatalogoInicial(): Promise<boolean> {
       if ((await deps.catalogo.listarGrupos()).length > 0) return false;
+      const grupos: Grupo[] = [];
+      const categorias: Categoria[] = [];
       for (const [i, g] of CATALOGO_INICIAL.entries()) {
         const grupo = crearGrupo({ id: deps.ids.nuevo(), nombre: g.nombre, tipo: g.tipo, orden: i });
-        await deps.catalogo.guardarGrupo(grupo);
+        grupos.push(grupo);
         for (const [j, c] of g.categorias.entries()) {
-          await deps.catalogo.guardarCategoria(
-            crearCategoria({ id: deps.ids.nuevo(), grupo, nombre: c.nombre, naturaleza: c.naturaleza, orden: j }),
-          );
+          categorias.push(crearCategoria({ id: deps.ids.nuevo(), grupo, nombre: c.nombre, naturaleza: c.naturaleza, orden: j }));
         }
       }
-      return true;
+      return deps.catalogo.crearCatalogoInicial(grupos, categorias);
     },
 
     async crearGrupo(entrada: { nombre: string; tipo: TipoCategoria }): Promise<Grupo> {

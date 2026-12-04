@@ -59,14 +59,26 @@ export class EstadoService {
     }
   }
 
-  /** La primera vez que entra una persona se le crea el catálogo inicial de categorías. */
-  private async prepararYRefrescar(): Promise<void> {
-    try {
-      await this.app.asegurarCatalogoInicial();
-    } catch (e) {
-      this.error.set(mensajeDe(e));
-    }
-    await this.refrescar();
+  private preparacion: { usuarioId: string; promesa: Promise<void> } | null = null;
+
+  /**
+   * La primera vez que entra una persona se le crea el catálogo inicial.
+   * Al arrancar pueden llegar dos avisos de sesión casi juntos (lectura
+   * inicial y evento de Supabase): se comparte la misma preparación.
+   */
+  private prepararYRefrescar(): Promise<void> {
+    const usuarioId = this.usuario()?.id ?? '';
+    if (this.preparacion?.usuarioId === usuarioId) return this.preparacion.promesa;
+    const promesa = (async () => {
+      try {
+        await this.app.asegurarCatalogoInicial();
+      } catch (e) {
+        this.error.set(mensajeDe(e));
+      }
+      await this.refrescar();
+    })();
+    this.preparacion = { usuarioId, promesa };
+    return promesa;
   }
 
   async refrescar(): Promise<void> {
@@ -114,6 +126,7 @@ export class EstadoService {
   }
 
   private limpiar(): void {
+    this.preparacion = null;
     this.saldos.set([]);
     this.resumen.set([]);
     this.movimientos.set([]);

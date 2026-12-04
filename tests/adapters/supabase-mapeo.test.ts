@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { traducirError } from '../../src/adapters/supabase/errores';
-import { filaAMovimiento, filaASaldo, movimientoAFila } from '../../src/adapters/supabase/mapeo';
+import { catalogoAJson, filaAMovimiento, filaASaldo, movimientoAFila } from '../../src/adapters/supabase/mapeo';
+import { crearCategoria, crearGrupo } from '../../src/domain/categoria';
 import type { FilaMovimiento } from '../../src/adapters/supabase/tipos-db';
 import { Dinero, type Moneda } from '../../src/domain/dinero';
 import { ErrorDominio, ErrorInfraestructura } from '../../src/domain/errores';
@@ -62,6 +63,23 @@ describe('mapeo Supabase · categoría', () => {
     };
     expect(movimientoAFila(original).categoria_id).toBe('cat-luz');
     expect(ida_y_vuelta(original)).toEqual(original);
+  });
+});
+
+describe('catalogoAJson', () => {
+  it('anida cada categoría bajo su grupo, con el formato de la función atómica', () => {
+    const hogar = crearGrupo({ id: 'g1', nombre: 'Hogar', tipo: 'gasto', orden: 0 });
+    const ingresos = crearGrupo({ id: 'g2', nombre: 'Ingresos', tipo: 'ingreso', orden: 1 });
+    const json = catalogoAJson([hogar, ingresos], [
+      crearCategoria({ id: 'c1', grupo: hogar, nombre: 'Luz', naturaleza: 'necesidad' }),
+      crearCategoria({ id: 'c2', grupo: ingresos, nombre: 'Salario' }),
+    ]);
+    expect(json).toEqual([
+      { id: 'g1', nombre: 'Hogar', tipo: 'gasto', orden: 0,
+        categorias: [{ id: 'c1', nombre: 'Luz', naturaleza: 'necesidad', orden: 0 }] },
+      { id: 'g2', nombre: 'Ingresos', tipo: 'ingreso', orden: 1,
+        categorias: [{ id: 'c2', nombre: 'Salario', naturaleza: null, orden: 0 }] },
+    ]);
   });
 });
 
