@@ -1,0 +1,57 @@
+import { type CodigoError, ErrorDominio, ErrorInfraestructura } from '../../domain/errores';
+
+/** Forma mínima de un error de PostgREST (evita acoplarse a la clase concreta). */
+interface ErrorPostgrest {
+  code?: string;
+  message: string;
+  details?: string | null;
+  hint?: string | null;
+}
+
+const CODIGOS_DOMINIO = new Set<CodigoError>([
+  'MONTO_INVALIDO', 'MONEDA_DISTINTA', 'FECHA_INVALIDA', 'NOMBRE_INVALIDO', 'ACREEDOR_INVALIDO',
+  'DESCRIPCION_INVALIDA', 'CUENTA_NO_ENCONTRADA', 'CUENTA_ARCHIVADA', 'CUENTA_CON_HISTORIA',
+  'INGRESO_A_DEUDA', 'MISMA_CUENTA', 'FALTA_MONTO_DESTINO', 'MONTO_DESTINO_INCOHERENTE',
+  'ANTES_DE_APERTURA', 'NOMBRE_DUPLICADO',
+]);
+
+/** Restricciones CHECK de la base → código del dominio. */
+const POR_RESTRICCION: Record<string, [CodigoError, string]> = {
+  cuentas_nombre_valido: ['NOMBRE_INVALIDO', 'El nombre debe tener entre 1 y 60 caracteres'],
+  cuentas_acreedor_segun_tipo: ['ACREEDOR_INVALIDO', 'Las deudas llevan acreedor y los activos no'],
+  cuentas_saldo_apertura_no_negativo: ['MONTO_INVALIDO', 'El saldo de apertura no puede ser negativo'],
+  cuentas_nombre_unico: ['NOMBRE_DUPLICADO', 'Ya existe una cuenta con ese nombre'],
+  movimientos_monto_positivo: ['MONTO_INVALIDO', 'El monto debe ser mayor que cero'],
+  movimientos_monto_destino_positivo: ['MONTO_INVALIDO', 'El monto recibido debe ser mayor que cero'],
+  movimientos_descripcion_valida: ['DESCRIPCION_INVALIDA', 'La descripción admite hasta 200 caracteres'],
+  movimientos_cuentas_segun_tipo: ['MISMA_CUENTA', 'Las cuentas no corresponden al tipo de movimiento'],
+};
+
+/**
+ * Traduce errores de Postgres al lenguaje del dominio:
+ *  - P0001 con hint conocido: reglas de los triggers (mismo código que el dominio)
+ *  - 23505 / 23514: restricciones únicas y CHECK
+ *  - 23503: llave foránea (cuenta inexistente, o borrar una cuenta con historia)
+ *  - el resto: falla de infraestructura
+ */
+export function traducirError(error: ErrorPostgrest, operacion: string): Error {
+  if (error.code === 'P0001' && error.hint && CODIGOS_DOMINIO.has(error.hint as CodigoError)) {
+    return new ErrorDominio(error.hint as CodigoError, error.message);
+  }
+
+  if (error.code === '23505' || error.code === '23514') {
+    const restriccion = Object.keys(POR_RESTRICCION).find((r) => error.message.includes(r));
+    if (restriccion) {
+      const [codigo, mensaje] = POR_RESTRICCION[restriccion]!;
+      return new ErrorDominio(codigo, mensaje);
+    }
+  }
+
+  if (error.code === '23503') {
+    return error.message.includes('cuentas') && operacion.startsWith('eliminar cuenta')
+      ? new ErrorDominio('CUENTA_CON_HISTORIA', 'La cuenta tiene movimientos; archívala en lugar de borrarla')
+      : new ErrorDominio('CUENTA_NO_ENCONTRADA', 'La cuenta no existe');
+  }
+
+  return new ErrorInfraestructura(`No se pudo ${operacion}: ${error.message}`, { cause: error });
+}
