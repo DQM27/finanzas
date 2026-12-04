@@ -8,6 +8,8 @@
 
 # El service worker y el índice siempre se revalidan, para que las
 # actualizaciones lleguen; los archivos con hash pueden cachearse para siempre.
+/
+  Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
 /ngsw-worker.js
